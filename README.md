@@ -61,7 +61,7 @@ runtime.
 - Arrangement structure — 16 sections individually toggleable
 - Genre, mood, and instrument exclusion tags
 - Generates two outputs: **Style prompt** (under 1000 chars) and 
-  **Lyrics field routing map** (under 3000 chars)
+  **Lyrics field routing map** (under 5000 chars, Suno v6)
 - Live character counts with warnings
 - One-click copy for both fields
 - Dark studio aesthetic
@@ -116,7 +116,7 @@ mix automation cues instead of words.
   without requiring lyrics
 - Exclusion tags are load-bearing — use them aggressively to block genre drift
 - Style prompt hard limit: 1000 characters
-- Lyrics field limit: approximately 3000 characters
+- Lyrics field limit: 5000 characters (Suno v6)
 - Suno coherence typically holds for 2–2.5 minutes — front-load important sections
 
 ---
@@ -142,10 +142,12 @@ Session Doc Prompting methodology.
 
 ## Roadmap
 
-- [ ] Preset save/load — name and recall session configurations
-- [ ] Multi-genre blending — hybrid filtered lists for fusion tracks
+- [x] Preset save/load — name and recall session configurations (export/import as JSON)
+- [x] Multi-genre blending — blend up to 3 genres; dropdowns merge their lists
 - [ ] AuralScript integration — paste acoustic analysis numbers, auto-select matching gear
-- [ ] Export to .txt
+- [x] Export to .txt
+- [x] Variations — 3 reshuffled takes of the same session, each copyable
+- [x] Session log — log each doc with 👍/👎 and a note; reload or export
 - [ ] Polka / Weird Al mode
 - [ ] Morrey/Smith Cure mode — 1987 UK post-punk shimmer pop
 

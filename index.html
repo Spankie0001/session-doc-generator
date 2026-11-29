@@ -68,6 +68,14 @@ textarea{resize:vertical;min-height:55px;line-height:1.5}
 .hint{font-size:0.68rem;color:var(--text3);margin-top:0.3rem;line-height:1.4}
 .db-stat{font-family:var(--mono);font-size:0.6rem;color:var(--text3);margin-top:0.75rem;text-align:right}
 .credits{padding:1rem 2.5rem;border-top:1px solid var(--border);font-family:var(--mono);font-size:0.6rem;color:var(--text3);letter-spacing:0.04em;display:flex;gap:2rem;flex-wrap:wrap}
+.blend-toggle{display:flex;gap:.5rem;align-items:center;margin-top:.75rem;font-size:.72rem;color:var(--text2);font-family:var(--mono);cursor:pointer}
+.blend-toggle input{accent-color:var(--accent)}
+.out-tools{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.75rem 0}
+.out-tools input[type=text]{flex:1 1 220px;min-width:0}
+.var-card,.log-item,.preset-item{border:1px solid var(--border);background:var(--bg2);border-radius:6px;padding:.75rem;margin-bottom:.75rem}
+.var-card pre,.log-item pre{white-space:pre-wrap;font-family:var(--mono);font-size:.68rem;color:var(--text2);max-height:12rem;overflow:auto;margin:.4rem 0}
+.row-between{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}
+.meta{font-family:var(--mono);font-size:.65rem;color:var(--text3)}
 </style>
 </head>
 <body>
@@ -89,13 +97,15 @@ textarea{resize:vertical;min-height:55px;line-height:1.5}
     <div class="nav-item" onclick="showPanel('exclusions',this)">06 — Exclusions</div>
     <div class="nav-label">Output</div>
     <div class="nav-item" onclick="showPanel('output',this)">Generate & Export</div>
+    <div class="nav-item" onclick="showPanel('presets',this);renderPresets()">Presets</div>
+    <div class="nav-item" onclick="showPanel('log',this);renderLog()">Session Log</div>
     <div class="nav-label">Info</div>
     <div style="font-size:0.67rem;color:var(--text3);line-height:1.6;font-family:var(--mono);padding:0 0.25rem">
       Session Doc Prompting uses real studio metadata to pattern-match Suno training data.<br><br>
       Technique: DJ Dogman<br>
       Tool: Spankie0001<br><br>
       Style limit: 1000 chars<br>
-      Lyrics limit: ~3000 chars
+      Lyrics limit: 5000 chars (Suno v6)
     </div>
   </div>
   <div class="content">
@@ -108,6 +118,8 @@ textarea{resize:vertical;min-height:55px;line-height:1.5}
         <div class="genre-bar" id="genre-pills" style="margin-top:0.5rem"></div>
         <div class="hint" style="margin-top:0.75rem">Genre selection filters studios, engineers, gear, sample sources to contextually appropriate options. All data is drawn from real recording history.</div>
         <div class="db-stat" id="db-stat"></div>
+        <label class="blend-toggle"><input type="checkbox" id="blend-mode" onchange="blendMode=this.checked;if(!blendMode){selectedGenres=[selectedGenres[0]];buildGenrePills();updateForGenre();}updateBlendNote()"> Blend up to 3 genres — dropdowns merge their studios, engineers and gear</label>
+        <div class="hint" id="blend-note"></div>
       </div>
     </div>
 
@@ -232,9 +244,37 @@ textarea{resize:vertical;min-height:55px;line-height:1.5}
     </div>
 
     <!-- OUTPUT -->
+    <div class="panel" id="panel-presets">
+      <div class="section-title">// presets — save &amp; recall whole sessions</div>
+      <div class="card">
+        <div class="field-label">Save current settings as</div>
+        <div class="out-tools"><input type="text" id="preset-name" placeholder="e.g. Rustbelt Electro night session"><button class="btn-copy" onclick="savePreset()">save preset</button></div>
+        <div class="hint">Presets live in this browser. Export them to a file to keep a backup or move them to another computer.</div>
+        <div class="out-tools"><button class="btn-copy" onclick="exportPresets()">⬇ export all</button><label class="btn-copy" style="cursor:pointer">⬆ import<input type="file" accept="application/json" style="display:none" onchange="importPresets(this)"></label></div>
+      </div>
+      <div class="card"><div class="field-label">Saved presets</div><div id="preset-list"></div></div>
+    </div>
+
+    <div class="panel" id="panel-log">
+      <div class="section-title">// session log — what you tried and how it sounded</div>
+      <div class="card">
+        <div class="hint">Every doc you log is kept here with its 👍/👎 and note. Over time this shows which studios, gear and genres work for you.</div>
+        <div class="out-tools"><button class="btn-copy" onclick="exportLog()">⬇ export log</button><button class="btn-copy" id="clear-btn" onclick="clearLog(this)">clear log</button></div>
+      </div>
+      <div id="log-list"></div>
+    </div>
+
     <div class="panel" id="panel-output">
       <div class="section-title">// generate & export</div>
       <button class="btn-generate" onclick="generate()">▶ Generate Session Doc</button>
+      <div class="out-tools">
+        <button class="btn-copy" onclick="makeVariations(3)">🎲 3 variations</button>
+        <button class="btn-copy" onclick="downloadTxt()">⬇ export .txt</button>
+        <button class="btn-copy" onclick="logDoc('up',this)">👍 log it</button>
+        <button class="btn-copy" onclick="logDoc('down',this)">👎 log it</button>
+        <input type="text" id="log-note" placeholder="note for the log (what Suno did, what to change)">
+      </div>
+      <div id="variations"></div>
       <div class="output-section" id="output-area" style="display:none">
         <div class="output-header">
           <div class="output-label">Style prompt</div>
@@ -256,7 +296,7 @@ textarea{resize:vertical;min-height:55px;line-height:1.5}
   <span>Technique: DJ Dogman (Suno)</span>
   <span>Tool: Spankie0001</span>
   <span>32 genres | 900+ database entries</span>
-  <span>Style limit: 1000 chars — Lyrics limit: ~3000 chars</span>
+  <span>Style limit: 1000 chars — Lyrics limit: 5000 chars (Suno v6)</span>
 </div>
 
 <script>
@@ -848,6 +888,10 @@ custom:{label:"Custom_scratch_vocabulary",techniques:[]}
 };
 
 let selectedGenre='Hip-Hop';
+let selectedGenres=['Hip-Hop'];
+let blendMode=false;
+let lastDoc=null;
+const LYRICS_LIMIT=5000; // Suno v6 lyrics box
 let selectedTextures=[];
 let selectedEdits=[];
 let selectedScratches=[];
@@ -959,38 +1003,41 @@ function buildGenrePills(){
   el.innerHTML='';
   DB.genres.forEach(g=>{
     const btn=document.createElement('button');
-    btn.className='pill'+(g===selectedGenre?' active':'');
+    btn.className='pill'+(selectedGenres.includes(g)?' active':'');
     btn.textContent=g;
     btn.onclick=()=>{
-      selectedGenre=g;
-      el.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));
-      btn.classList.add('active');
+      if(blendMode){
+        if(selectedGenres.includes(g)){ if(selectedGenres.length>1) selectedGenres=selectedGenres.filter(x=>x!==g); }
+        else if(selectedGenres.length<3) selectedGenres.push(g);
+      } else selectedGenres=[g];
+      selectedGenre=selectedGenres[0];
+      buildGenrePills();
       updateForGenre();
+      updateBlendNote();
     };
     el.appendChild(btn);
   });
 }
 
 function updateForGenre(){
-  const g=selectedGenre;
-  pSel('studio-primary',DB.studios[g]||[],false);
-  pSel('studio-secondary',[{name:'',label:'— none —'},...(DB.studios[g]||[])],false);
-  pSel('engineer',DB.engineers[g]||[],false);
-  pSel('producer',DB.producers[g]||[],false);
-  pSel('gear-console',DB.consoles[g]||[],false);
-  pSel('gear-tape',DB.tapes[g]||[],false);
-  pSel('gear-preamp',DB.preamps[g]||[],false);
-  pSel('gear-bass',DB.basses[g]||[],false);
-  pSel('gear-amp',DB.amps[g]||[],false);
-  pSel('gear-keys',DB.keys[g]||[],false);
-  pSel('gear-reverb',DB.reverbs[g]||[],false);
-  pSel('gear-delay',DB.delays[g]||[],false);
-  pSel('gear-mod',DB.mods[g]||[],false);
-  pSel('gear-drive',DB.drives[g]||[],false);
-  pSel('gear-comp',DB.comps[g]||[],false);
-  pSel('gear-drum',DB.drums[g]||[],false);
+  pSel('studio-primary',M('studios'),false);
+  pSel('studio-secondary',[{name:'',label:'— none —'},...(M('studios'))],false);
+  pSel('engineer',M('engineers'),false);
+  pSel('producer',M('producers'),false);
+  pSel('gear-console',M('consoles'),false);
+  pSel('gear-tape',M('tapes'),false);
+  pSel('gear-preamp',M('preamps'),false);
+  pSel('gear-bass',M('basses'),false);
+  pSel('gear-amp',M('amps'),false);
+  pSel('gear-keys',M('keys'),false);
+  pSel('gear-reverb',M('reverbs'),false);
+  pSel('gear-delay',M('delays'),false);
+  pSel('gear-mod',M('mods'),false);
+  pSel('gear-drive',M('drives'),false);
+  pSel('gear-comp',M('comps'),false);
+  pSel('gear-drum',M('drums'),false);
   ['B','C','D'].forEach((d,i)=>{
-    const src=DB.discSources[g]||[];
+    const src=M('discSources');
     pSel('disc-'+d+'-source',src,false);
     // Default each disc to a different source so B/C/D don't all repeat the first one
     const el=document.getElementById('disc-'+d+'-source');
@@ -1024,7 +1071,7 @@ function countEntries(){
   return n;
 }
 
-function generate(){
+function buildDoc(){
   const s1=v('studio-primary'),s2=v('studio-secondary');
   const eng=v('engineer'),prod=v('producer');
   const con=v('gear-console'),tape=v('gear-tape'),preamp=v('gear-preamp');
@@ -1090,19 +1137,24 @@ ${discEScratchBed}
 
 `+structs.map(s=>`[${s}: 0%_lyrics — ${s}_routing]`).join('\n');
 
+  return {style,lyrics};
+}
+
+function showOutput(style,lyrics){
   const sEl=document.getElementById('style-out');
   const lEl=document.getElementById('lyrics-out');
   sEl.textContent=style;
   lEl.textContent=lyrics;
   document.getElementById('output-area').style.display='block';
-  const sc=style.length,lc=lyrics.length;
-  const sCt=document.getElementById('style-count');
-  const lCt=document.getElementById('lyrics-count');
-  sCt.textContent=sc+'/1000';
-  sCt.className='char-count'+(sc>1000?' over':sc>900?' warn':'');
-  lCt.textContent=lc+'/3000';
-  lCt.className='char-count'+(lc>3000?' over':lc>2700?' warn':'');
+  setCount('style-count',style.length,1000,900);
+  setCount('lyrics-count',lyrics.length,LYRICS_LIMIT,LYRICS_LIMIT-500);
 }
+function setCount(id,n,lim,warn){
+  const el=document.getElementById(id);
+  el.textContent=n+'/'+lim;
+  el.className='char-count'+(n>lim?' over':n>warn?' warn':'');
+}
+function generate(){const d=buildDoc();showOutput(d.style,d.lyrics);lastDoc=d;}
 
 function copyOut(id,btnId){
   const text=document.getElementById(id).textContent;
@@ -1140,6 +1192,149 @@ function init(){
   if(stat)stat.textContent=`${DB.genres.length} genres — ${total.toLocaleString()} database entries`;
 }
 
+// ---------------- Phase 1 additions: blend, presets, export, variations, session log ----------------
+function M(k){ // merged list across the selected genres (dedupe by value)
+  const out=[],seen=new Set();
+  selectedGenres.forEach(g=>(DB[k][g]||[]).forEach(it=>{const key=typeof it==='object'?it.name:it;if(!seen.has(key)){seen.add(key);out.push(it);}}));
+  return out;
+}
+function updateBlendNote(){
+  const el=document.getElementById('blend-note');
+  if(el) el.textContent=selectedGenres.length>1?('Blending: '+selectedGenres.join(' + ')):'';
+}
+function store(key,val){
+  try{
+    if(val===undefined) return JSON.parse(localStorage.getItem(key)||'null');
+    localStorage.setItem(key,JSON.stringify(val));
+  }catch(e){ return null; }
+}
+function navItem(name){return Array.from(document.querySelectorAll('.nav-item')).find(n=>(n.getAttribute('onclick')||'').includes("'"+name+"'"));}
+const SEL_IDS=()=>Array.from(document.querySelectorAll('.content select, .content input[type=text]')).map(e=>e.id).filter(id=>id&&!['preset-name','log-note'].includes(id));
+function captureState(){
+  const vals={};SEL_IDS().forEach(id=>vals[id]=document.getElementById(id).value);
+  return {genres:[...selectedGenres],vals,discE:document.getElementById('disc-e-enabled').checked,
+    textures:[...selectedTextures],edits:[...selectedEdits],scratches:[...selectedScratches],
+    exclGenre:[...selectedExclGenre],exclMood:[...selectedExclMood],exclInst:[...selectedExclInst],structure:[...selectedStructure]};
+}
+function setArr(arr,vals){arr.length=0;(vals||[]).forEach(v=>arr.push(v));}
+function applyState(st){
+  selectedGenres=(st.genres&&st.genres.length?st.genres:[selectedGenre]).filter(g=>DB.genres.includes(g));
+  if(!selectedGenres.length)selectedGenres=['Hip-Hop'];
+  selectedGenre=selectedGenres[0];
+  if(selectedGenres.length>1){blendMode=true;document.getElementById('blend-mode').checked=true;}
+  buildGenrePills();updateForGenre();updateBlendNote();
+  document.getElementById('disc-e-enabled').checked=!!st.discE;toggleDiscE();
+  setArr(selectedTextures,st.textures);setArr(selectedEdits,st.edits);setArr(selectedScratches,st.scratches);
+  setArr(selectedExclGenre,st.exclGenre);setArr(selectedExclMood,st.exclMood);setArr(selectedExclInst,st.exclInst);
+  setArr(selectedStructure,st.structure&&st.structure.length?st.structure:DB.structures);
+  Object.entries(st.vals||{}).forEach(([id,v])=>{const e=document.getElementById(id);if(e)e.value=v;});
+  makePills('texture-pills',DB.textures,selectedTextures,false);
+  makePills('edit-pills',DB.edits,selectedEdits,false);
+  makePills('excl-genre-pills',DB.exclGenres,selectedExclGenre,true);
+  makePills('excl-mood-pills',DB.exclMoods,selectedExclMood,true);
+  makePills('excl-inst-pills',DB.exclInsts,selectedExclInst,true);
+  const allTechs=[...new Set([...DB.scratches,...Object.values(SCRATCH_STYLES).flatMap(s=>s.techniques)])];
+  makePills('scratch-pills',allTechs,selectedScratches,false);
+  buildStructureChecks();
+}
+function esc(t){const d=document.createElement('div');d.textContent=t;return d.innerHTML;}
+function flash(btn,txt){if(!btn)return;const o=btn.textContent;btn.textContent=txt;setTimeout(()=>btn.textContent=o,1400);}
+function copyText(t,btn){navigator.clipboard.writeText(t).then(()=>flash(btn,'copied ✓'),()=>flash(btn,'copy failed'));}
+
+// presets
+function savePreset(){
+  const name=(document.getElementById('preset-name').value||'').trim()||('Preset '+new Date().toLocaleString());
+  const p=store('sdg-presets')||{};p[name]={state:captureState(),t:Date.now()};
+  if(store('sdg-presets',p)===null && !store('sdg-presets')){alert('This browser blocks saving (private mode?). Use export instead.');return;}
+  document.getElementById('preset-name').value='';renderPresets();
+}
+function renderPresets(){
+  const el=document.getElementById('preset-list');if(!el)return;
+  const p=store('sdg-presets')||{};const names=Object.keys(p).sort((a,b)=>p[b].t-p[a].t);
+  el.innerHTML=names.length?'':'<div class="hint">No presets yet.</div>';
+  names.forEach(n=>{
+    const d=document.createElement('div');d.className='preset-item row-between';
+    d.innerHTML='<div><b>'+esc(n)+'</b><div class="meta">'+esc((p[n].state.genres||[]).join(' + '))+' · '+new Date(p[n].t).toLocaleString()+'</div></div>';
+    const tools=document.createElement('div');tools.className='out-tools';tools.style.margin='0';
+    const l=document.createElement('button');l.className='btn-copy';l.textContent='load';l.onclick=()=>{applyState(p[n].state);showPanel('output',navItem('output'));generate();};
+    const x=document.createElement('button');x.className='btn-copy';x.textContent='delete';x.onclick=()=>{const q=store('sdg-presets')||{};delete q[n];store('sdg-presets',q);renderPresets();};
+    tools.append(l,x);d.appendChild(tools);el.appendChild(d);
+  });
+}
+function downloadFile(name,text,type){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type||'text/plain'}));a.download=name;
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+}
+function exportPresets(){downloadFile('session-doc-presets.json',JSON.stringify(store('sdg-presets')||{},null,1),'application/json');}
+function importPresets(inp){
+  const f=inp.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const data=JSON.parse(r.result);const p=store('sdg-presets')||{};Object.assign(p,data);store('sdg-presets',p);renderPresets();}catch(e){alert('That file is not a presets export.');}};
+  r.readAsText(f);inp.value='';
+}
+
+// export
+function slug(t){return (t||'session-doc').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'session-doc';}
+function downloadTxt(){
+  const d=lastDoc||buildDoc();
+  downloadFile(slug(v('title-input'))+'.txt','STYLE\n'+d.style+'\n\nLYRICS\n'+d.lyrics+'\n');
+}
+
+// variations: same session, a few choices reshuffled
+const RANDOM_IDS=['studio-primary','engineer','producer','gear-console','gear-tape','gear-preamp','gear-amp','gear-keys','gear-reverb','gear-delay','gear-mod','gear-drive','gear-comp','gear-drum','disc-B-source','disc-C-source','disc-D-source','hook-scale','hook-interval','hook-call','hook-response','hook-tension'];
+function reshuffle(n){
+  const ids=RANDOM_IDS.filter(id=>{const e=document.getElementById(id);return e&&e.options.length>1;});
+  for(let i=0;i<n&&ids.length;i++){
+    const id=ids.splice(Math.floor(Math.random()*ids.length),1)[0];const e=document.getElementById(id);
+    let k;do{k=Math.floor(Math.random()*e.options.length);}while(k===e.selectedIndex&&e.options.length>1);e.selectedIndex=k;
+  }
+}
+function makeVariations(count){
+  const base=captureState();const box=document.getElementById('variations');box.innerHTML='';
+  for(let i=1;i<=count;i++){
+    applyState(base);reshuffle(6);const st=captureState();const d=buildDoc();
+    const changed=RANDOM_IDS.filter(id=>st.vals[id]!==base.vals[id]).map(id=>{const e=document.getElementById(id);return e.options[e.selectedIndex]?e.options[e.selectedIndex].text:st.vals[id];});
+    const card=document.createElement('div');card.className='var-card';
+    card.innerHTML='<div class="row-between"><b>Variation '+i+'</b><span class="meta">'+d.style.length+'/1000 · '+d.lyrics.length+'/'+LYRICS_LIMIT+'</span></div><div class="meta">changed: '+esc(changed.join(' · '))+'</div><pre>'+esc(d.style)+'</pre>';
+    const tools=document.createElement('div');tools.className='out-tools';
+    const mk=(label,fn)=>{const b=document.createElement('button');b.className='btn-copy';b.textContent=label;b.onclick=()=>fn(b);tools.appendChild(b);};
+    mk('copy style',b=>copyText(d.style,b));mk('copy lyrics',b=>copyText(d.lyrics,b));
+    mk('use this',()=>{applyState(st);generate();window.scrollTo(0,0);});
+    card.appendChild(tools);box.appendChild(card);
+  }
+  applyState(base);
+}
+
+// session log
+function logDoc(rating,btn){
+  const d=lastDoc||buildDoc();lastDoc=d;
+  const log=store('sdg-log')||[];
+  log.unshift({t:Date.now(),title:v('title-input')||'Untitled',genres:[...selectedGenres],rating,note:(document.getElementById('log-note').value||'').trim(),style:d.style,lyrics:d.lyrics,state:captureState()});
+  store('sdg-log',log.slice(0,500));document.getElementById('log-note').value='';
+  flash(btn,'logged ✓');
+}
+function renderLog(){
+  const el=document.getElementById('log-list');if(!el)return;const log=store('sdg-log')||[];
+  el.innerHTML=log.length?'':'<div class="card hint">Nothing logged yet. Generate a doc, try it in Suno, then press 👍 or 👎 log it.</div>';
+  if(log.length){const up=log.filter(x=>x.rating==='up').length;const s=document.createElement('div');s.className='meta';s.style.marginBottom='.5rem';s.textContent=log.length+' logged · '+up+' 👍 · '+(log.length-up)+' 👎';el.appendChild(s);}
+  log.forEach((x,i)=>{
+    const d=document.createElement('div');d.className='log-item';
+    d.innerHTML='<div class="row-between"><b>'+(x.rating==='up'?'👍 ':'👎 ')+esc(x.title)+'</b><span class="meta">'+esc(x.genres.join(' + '))+' · '+new Date(x.t).toLocaleString()+'</span></div>'+(x.note?'<div class="hint">'+esc(x.note)+'</div>':'')+'<pre>'+esc(x.style)+'</pre>';
+    const tools=document.createElement('div');tools.className='out-tools';
+    const mk=(label,fn)=>{const b=document.createElement('button');b.className='btn-copy';b.textContent=label;b.onclick=()=>fn(b);tools.appendChild(b);};
+    mk('load settings',()=>{applyState(x.state);showPanel('output',navItem('output'));generate();});
+    mk('copy style',b=>copyText(x.style,b));mk('copy lyrics',b=>copyText(x.lyrics,b));
+    mk('remove',()=>{const l=store('sdg-log')||[];l.splice(i,1);store('sdg-log',l);renderLog();});
+    d.appendChild(tools);el.appendChild(d);
+  });
+}
+function exportLog(){downloadFile('session-doc-log.json',JSON.stringify(store('sdg-log')||[],null,1),'application/json');}
+let clearArmed=0;
+function clearLog(btn){ // two presses within 4 s, no browser dialog needed
+  if(Date.now()-clearArmed>4000){clearArmed=Date.now();flash(btn,'press again to delete all');return;}
+  store('sdg-log',[]);renderLog();flash(btn,'cleared');
+}
+
+(function(){const vb=document.getElementById('variations'),oa=document.getElementById('output-area');if(vb&&oa)oa.after(vb);})();
 init();
 </script>
 </body>
