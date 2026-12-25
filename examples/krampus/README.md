@@ -2,9 +2,11 @@
 
 **Date:** 2026-12-24  
 **Song:** A Thousand Years of Bad Advice (original Krampus monologue)  
-**Objective:** Test a narrative/lyric-bearing Session Doc against the existing four-function prompting workflow and compare seven rock and metal production configurations, including a historically informed 1970 session.
+**Objective:** Test a narrative/lyric-bearing Session Doc against the existing four-function prompting workflow and compare eight rock and metal production configurations, including a historically informed 1970 session.
 
 ## Prompt snapshots
+
+- [V8 — Montreux hard rock](session-doc-v8.md) features Hammond and guitar replies. Listening results pending.
 
 - [V7 — Theatrical horror rock](session-doc-v7.md) pairs the same words with piano, clarinet, strings and twin guitars. Listening results pending.
 
