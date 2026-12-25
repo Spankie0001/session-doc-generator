@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Session Doc Generator v4 — Suno AI Prompt Tool</title>
+<title>Session Doc Generator v5 — Suno AI Prompt Tool</title>
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0e0e0f;--bg2:#141416;--bg3:#1a1a1d;--border:#2a2a2e;--border2:#3a3a3f;--text:#e8e6e0;--text2:#8a8880;--text3:#5a5856;--accent:#c8a96e;--accent2:#8a6f3e;--red:#c85a4a;--green:#4a8a6a;--mono:'Space Mono',monospace;--sans:'DM Sans',sans-serif}
@@ -86,6 +86,16 @@ textarea{resize:vertical;min-height:55px;line-height:1.5}
  .sidebar .nav-label,.sidebar>.nav-label~div:last-child{display:none}.nav-item{font-size:0.7rem;padding:0.45rem;margin:0}
  .content{padding:1rem}.grid3,.grid2{grid-template-columns:1fr}.disc-grid{grid-template-columns:44px 1fr 1fr}.credits{padding:1rem}
 }
+#panel-frank label,#panel-frank summary{display:block;font:0.79rem var(--mono);color:var(--accent);margin-top:1rem}
+#panel-frank summary{cursor:pointer;margin-bottom:.5rem}
+#panel-frank summary::before{content:'+ '}
+#panel-frank details[open] summary::before{content:'− '}
+#panel-frank p{font-size:.84rem;line-height:1.55;margin-top:.65rem;color:var(--text)}
+#panel-frank select,#panel-frank input,#panel-frank textarea{display:block;margin-top:.4rem;min-width:0}
+#panel-frank .grid2>*{min-width:0}
+#fm-bpm{width:100%;padding:.48rem;background:var(--bg3);color:var(--text);border:1px solid var(--border);border-radius:4px}
+#panel-frank .btn-generate{margin-bottom:.7rem}
+#fm-status{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -93,13 +103,14 @@ textarea{resize:vertical;min-height:55px;line-height:1.5}
   <div class="header-top">
     <div class="logo">SESSION<span>_</span>DOC<span>.</span>GEN</div>
     <div class="tagline">Suno AI — Studio Metadata Prompt Engineering</div>
-    <div class="version">v4.8</div>
+    <div class="version">v5.0</div>
   </div>
 </div>
 <div class="main">
   <div class="sidebar">
     <div class="nav-label">Build</div>
     <div class="nav-item active" id="nav-lyrics" onclick="showPanel('lyrics',this)">Lyrics &amp; Presets</div>
+    <div class="nav-item" id="nav-frank" onclick="showPanel('frank',this)">Frankenstein Mode</div>
     <div class="nav-item" onclick="showPanel('genre',this)">01 — Genre</div>
     <div class="nav-item" onclick="showPanel('session',this)">02 — Session</div>
     <div class="nav-item" onclick="showPanel('discs',this)">03 — Discs</div>
@@ -331,6 +342,32 @@ textarea{resize:vertical;min-height:55px;line-height:1.5}
     <div class="card"><div class="output-header"><span id="as-count"></span><button id="as-copy2" class="btn-copy" onclick="copyOut('as-draft','as-copy2')">copy</button></div><div class="output-area" id="as-draft"></div><p>Test this Style with your original Lyrics. Your saved presets and editor are unchanged.</p></div>
   </div>
 </div>
+    <div class="panel" id="panel-frank">
+      <div class="section-title">// Frankenstein Mode</div>
+      <div class="card">
+        <div class="output-header"><strong>Build your band</strong><button class="btn-secondary" onclick="fmReset()">Reset band</button></div>
+        <p>Start with the V20 band. Pick a session for each part or edit the sound directly. The second vocal source adds texture to the same singer.</p>
+        <label>Reopen a saved mix<select id="fm-recall" onchange="fmRecall(this.value)"></select></label>
+        <div class="grid2" id="fm-parts"></div>
+      </div>
+      <div class="card">
+        <div class="grid2">
+          <label>Lyrics or routing<select id="fm-song" onchange="fmRender()"></select></label>
+          <label>Tempo (BPM)<input type="number" id="fm-bpm" min="30" max="300" value="136" oninput="fmRender()"></label>
+        </div>
+        <label>Session, mix, edit and exclusions<textarea rows="5" id="fm-bed" oninput="fmRender()"></textarea></label>
+        <p>Lyrics and section tags are preserved exactly. Check any instrument cues in the lyrics when you change players.</p>
+      </div>
+      <div class="card">
+        <div class="output-header"><strong id="fm-count"></strong><button class="btn-copy" id="fm-copy" onclick="copyOut('fm-style','fm-copy')">Copy Style</button></div>
+        <div class="output-area" id="fm-style"></div>
+        <details><summary id="fm-caption"></summary><div class="output-area" id="fm-lyrics"></div></details>
+        <label>New mix name<input type="text" id="fm-name" maxlength="100" value="Frankenstein mix"></label>
+        <button class="btn-generate" onclick="fmUse()">Open as new draft</button>
+        <button class="btn-secondary" onclick="fmSave()">Save mix as new preset</button>
+        <p role="status" id="fm-status"></p>
+      </div>
+    </div>
     <!-- OUTPUT -->
     <div class="panel" id="panel-output">
       <div class="section-title">// generate & export</div>
@@ -352,7 +389,7 @@ textarea{resize:vertical;min-height:55px;line-height:1.5}
   </div>
 </div>
 <div class="credits">
-  <span>Session Doc Generator v4.8</span>
+  <span>Session Doc Generator v5.0</span>
   <span>Technique: DJ Dogman (Suno)</span>
   <span>Tool: Spankie0001</span>
   <span>32 genres | 900+ database entries</span>
@@ -1092,6 +1129,14 @@ const BUILTIN_PRESETS = [
     "mode": "lyrics",
     "style": "[SESSION_REFERENCE: Kingsway_Studios_London_January_1980]\n[Producer_Reference: Will_Malone]\n[Engineer_Reference: Martin_Levan]\n[Disc_A: Single_male_rock_tenor, streetwise_East_London_edge, chesty_rough_attack, sudden_clean_melodic_lift, clipped_consonants, wry_spoken_asides]\n[Genre: Early_NWOBHM, punk_urgency, progressive_turns]\n[Tempo: 156_BPM, 4_4, driving_live_push]\n[Disc_B: Fingerstyle_Fender_Precision_Bass, bright_string_clank, melodic_runs, bursts_of_gallop]\n[Disc_C: 1957_Stratocaster, Marshall_100W, MXR_Distortion_Plus, Phase_90, brief_wah_replies]\n[Disc_D: Les_Paul_rhythm_guitar, twin_lead_harmonies, live_drums, rolling_tom_fills]\n[Mix: Vocal_close_and_forward, prominent_bass, lean_guitars, raw_club_energy]\n[Edit: Immediate_speech, four_bar_guitar_break, 3m18s_target, hard_stop]\n-no_duet -choir -operatic_vocals -long_intro -fadeout",
     "lyrics": "[TITLE: Who Taught the Teachers?]\n[SESSION_REFERENCE: Kingsway_London_1980]\n[VOCAL: One male Krampus, same man speaking and singing]\n[Guitars answer only after the words]\n[3m18s target, no extra repeats]\n\n[Cold open - Dry speech, sly grin, bass ticking underneath]\nDecember twenty-sixth.\nAbsinthe, please.\nAnd the hundred-year-old cognac.\nA thousand years in the same profession.\nTime for a performance review.\n\n[One bar - Snare pickup, twin guitars enter]\n\n[Verse 1 - Clipped chest rasp, lean ahead of the beat]\nA thousand winters keeping score,\nDragging chains from door to door.\nGenerations come and go,\nYet there's something I don't know.\n\n[Lose the grin, sing the last question clean]\nSpare the rod and spoil the child,\nBeat the wilderness out of the wild.\nWas I teaching right from wrong,\nOr just passing cruelty along?\n\n[Pre-Chorus - Bass climbs, voice holds back]\nDid they learn to do what's right,\nOr learn to hide their sins from sight?\n\n[Chorus - Bark WHO, sing RULES wide, snap FOOLS shut]\nWHO TAUGHT THE TEACHERS?\nWHO MADE THE RULES?\nWHO TURNED THE CHILDREN\nINTO FRIGHTENED FOOLS?\nWe handed down the hurt and shame,\nAnd called it goodness all the same.\nA thousand years of bad advice,\nGeneration after generation pays the price!\n\n[Verse 2 - Breathless, bass gallops, drums stay loose]\nOnce the wolves were at the door,\nWinter starved the weak and poor.\nThe world was cruel, the world was cold,\nSurvival was the law of old.\n\n[Pull back to clean melody on alone]\nNow the wolves live in their phones,\nChildren fear they're all alone.\nWe've traded sticks and broken stones,\nFor invisible broken bones.\n\n[Pre-Chorus - Fraying voice, rising toms]\nDifferent monsters, different chains,\nTell me, has the world really changed?\n\n[Short chorus - One voice, sharp band stops]\nWHO TAUGHT THE TEACHERS?\nWHO MADE THE RULES?\nWHO TURNED THE CHILDREN\nINTO FRIGHTENED FOOLS?\n\n[Four bars - Guitars trade lines then harmonize]\n\n[Spoken breakdown - Bass alone, each answer less certain]\nWho decided children needed frightening?\nThe adults.\n[Short wah reply]\nAnd who frightened them?\nTheir parents.\n[Higher guitar retort]\nAnd who frightened their parents?\n\n[One beat of silence]\n\nAh...\nI see the effing problem.\n\n[Bridge - Clean and exposed, grit returns on make amends]\nWas I evil? Was I blind?\nJust a product of my time?\nShould I hang these chains to dry?\nLet another century pass me by?\nCan a demon change his ways?\nMake amends for darker days?\n\n[Final chorus - BREAK alone, band hits CYCLE, let the voice crack on PAIN]\nBREAK THE CYCLE!\nBREAK THE CHAINS!\nSTOP INHERITING\nEACH OTHER'S PAIN!\nA thousand years of bad advice,\nGeneration after generation pays the price!\nAfter centuries of keeping score,\nI won't be handing down fear anymore!\n\n[Spoken outro - Dry, almost cheerful]\nRetirement?\nNo.\nPerhaps I'll audit the adults.\nI'm going to need a bigger sack.\n\n[Glass clinks]\nAnd another cognac.\n\n[One last bass and guitar punch]\n[Hard stop]\n[End]"
+  },
+  {
+    "id": "krampus-v20",
+    "description": "Frankenstein session: V4 and V14 vocal character, V15 guitars, V19 bass and hybrid drums.",
+    "name": "Krampus V20 · Frankenstein Session",
+    "mode": "lyrics",
+    "style": "[SESSION: Frankenstein_analog_hard_rock, 1970_to_1980]\n[Disc_A: Regent_Sound_1970_plus_Jacksons_1980, one_weathered_male_tenor, gritty_midrange, ominous_blues_phrasing, dry_sarcastic_speech, sandpaper_edge_when_pushed, words_always_clear]\n[Disc_B: Compass_Point_1980, Marshall_crunch, U67_U87, rhythm_left, clipped_open_chords, audible_pick_attack]\n[Disc_C: Lead_right, short_bent_blues_replies_only_in_vocal_gaps]\n[Disc_D: Kingsway_1980, fingerstyle_Fender_Precision_Bass, bright_string_clank, melodic_counterlines, brief_gallops]\n[Drums: Live_kit, firm_snare_backbeat, loose_toms, lock_kick_to_bass]\n[Tempo: 136_BPM, 4_4, heavy_pocket]\n[Mix: Close_center_vocal, bass_forward, wide_guitars, short_room, light_tape_grit]\n[Edit: Immediate_speech, four_bar_break, 3m20s_target, hard_stop]\n-no_duet -choir -operatic_vocals -growls -long_intro -fadeout",
+    "lyrics": "[TITLE: Who Taught the Teachers?]\n[SESSION: Frankenstein, analog hard rock]\n[VOCAL: One weathered male tenor, same man speaking and singing]\n[Right guitar plays the bartender]\n[3m20s target, no extra repeats]\n\n[Cold open - Dry speech, faint sneer, bass underneath]\nDecember twenty-sixth.\nAbsinthe, please.\nAnd the hundred-year-old cognac.\nA thousand years in the same profession.\nTime for a performance review.\n\n[One bar - Bass climbs, left guitar snaps in]\n\n[Verse 1 - Ominous gritty drawl, just behind the beat]\nA thousand winters keeping score,\nDragging chains from door to door.\nGenerations come and go,\nYet there's something I don't know.\n\n[Sandpaper edge creeps in on cruelty]\nSpare the rod and spoil the child,\nBeat the wilderness out of the wild.\nWas I teaching right from wrong,\nOr just passing cruelty along?\n\n[Pre-Chorus - Bass walks up, voice stays level]\nDid they learn to do what's right,\nOr learn to hide their sins from sight?\n\n[Chorus - Bite WHO, drag RULES, cut FOOLS short]\nWHO TAUGHT THE TEACHERS?\nWHO MADE THE RULES?\nWHO TURNED THE CHILDREN\nINTO FRIGHTENED FOOLS?\nWe handed down the hurt and shame,\nAnd called it goodness all the same.\nA thousand years of bad advice,\nGeneration after generation pays the price!\n\n[Verse 2 - Bass gallops in bursts, clipped rhythm chords]\nOnce the wolves were at the door,\nWinter starved the weak and poor.\nThe world was cruel, the world was cold,\nSurvival was the law of old.\n\n[Drop the rasp, sing alone plainly]\nNow the wolves live in their phones,\nChildren fear they're all alone.\nWe've traded sticks and broken stones,\nFor invisible broken bones.\n\n[Pre-Chorus - Voice frays, drums push]\nDifferent monsters, different chains,\nTell me, has the world really changed?\n\n[Short chorus - Ragged belt, stop after each question]\nWHO TAUGHT THE TEACHERS?\nWHO MADE THE RULES?\nWHO TURNED THE CHILDREN\nINTO FRIGHTENED FOOLS?\n\n[Four bars - Lead bends, bass answers]\n\n[Spoken breakdown - Quiet, impatient, bass alone]\nWho decided children needed frightening?\nThe adults.\n[Right guitar grunts]\nAnd who frightened them?\nTheir parents.\n[Higher skeptical bend]\nAnd who frightened their parents?\n\n[One beat of dead silence]\n\nAh...\nI see the effing problem.\n\n[Bridge - Start clean, grit returns on make amends]\nWas I evil? Was I blind?\nJust a product of my time?\nShould I hang these chains to dry?\nLet another century pass me by?\nCan a demon change his ways?\nMake amends for darker days?\n\n[Final chorus - BREAK alone, band hits CYCLE, let PAIN crack]\nBREAK THE CYCLE!\nBREAK THE CHAINS!\nSTOP INHERITING\nEACH OTHER'S PAIN!\nA thousand years of bad advice,\nGeneration after generation pays the price!\nAfter centuries of keeping score,\nI won't be handing down fear anymore!\n\n[Spoken outro - Band stops, dry professional courtesy]\nRetirement?\nNo.\nPerhaps I'll audit the adults.\nI'm going to need a bigger sack.\n\n[Glass clinks]\nAnd another cognac.\n\n[One last open chord, bass cuts with it]\n[Hard stop]\n[End]"
   }
 ];
 const PRESET_STORAGE_KEY='session-doc-generator-presets-v1';
@@ -1212,7 +1257,129 @@ async function asRun(){
   }catch(e){if(id===asVersion)asEl('status').textContent=e.name==='EncodingError'?'Cannot decode this file. Try WAV, MP3 or TXT.':e.message;}
 }
 
+
+// The same Disc letter means different instruments across session documents.
+// Each row maps rhythm, lead, bass and drums. Slice mixed tracks by phrase.
+const fmMap={
+  1:['B','D','Bass','C'],2:['B','D','Bass','C'],3:['B','D','Bass','C'],
+  4:['B','B','D','C'],5:['B','B','D:0:1','D:1'],
+  6:['C:2','B','D:0:1','D:1'],7:['B:0:2','B:2','D:0:1','D:1'],
+  8:['C','C','D:0:1','D:1'],9:['B:0:1','B:1','D:0:1','D:1'],
+  10:['B:0:1','B:0:1','B:1:2','B:2'],11:['B','B','D:3','D:0:3'],
+  12:['B','B','D:0:1','D:1'],14:['C','C','B','D'],
+  15:['B','C','D:0:1','D:1'],16:['B','C','D:0:1','D:1:3'],
+  17:['B:0:2','B:2','C:0:1','C:1'],18:['B:0:2','B:2','C:0:1','C:1:2'],
+  19:['D:0:2','C','B','D:2'],20:['B','C','D','Drums']
+};
+const fmRoles=['Lead vocal','Vocal texture','Rhythm guitar','Lead guitar','Bass','Drums'];
+const fmEl=k=>document.getElementById('fm-'+k);
+function fmPart(p,i){
+  const tags={};
+  for(const m of p.style.matchAll(/\[([\w -]+):\s*([^\]]+)\]/g))tags[m[1].toLowerCase().replace(/ /g,'_')]=m[2].trim();
+  const row=fmMap[p.id?.match(/^krampus-v(\d+)$/)?.[1]];
+  if(row){
+    const [key,from,to]=(i<2?'A':row[i-2]).split(':');
+    if(p.id==='krampus-v15'&&i===2)return 'Marshall_crunch, U67_U87, '+tags.disc_b;
+    if(i===1)return tags.disc_a.replace(/^(original_)?(one_|single_)?male_(rock_)?(vocal|tenor),\s*/i,'');
+    const s=tags[key.length===1?'disc_'+key.toLowerCase():key.toLowerCase()]||'';
+    return from===undefined?s:s.split(/,\s*/).slice(+from,to===undefined?undefined:+to).join(', ');
+  }
+  const k=['vocal','vocal','rhythm_guitar','lead_guitar','bass','drums'][i];
+  if(p.recipe&&Array.isArray(p.recipe.parts))return p.recipe.parts[i]?.[1]||'';
+  const direct=tags[k]||(i<2?tags.vocals:i<4?tags.guitar:'');
+  if(direct)return direct;
+  const pattern=[/vocal|voice|tenor|singer/i,/vocal|voice|tenor|singer/i,/guitar|rhythm|chord/i,/guitar|lead|bend/i,/bass/i,/drum|snare|kick|kit/i][i];
+  const discs=Object.entries(tags).filter(([k])=>k.startsWith('disc_'));
+  return discs.find(([k,s])=>k==='disc_'+'aabcde'[i]&&pattern.test(s))?.[1]||
+    discs.find(([,s])=>pattern.test(s))?.[1]||'';
+}
+function fmOptions(el,first,selected){
+  el.replaceChildren(new Option(first,''));
+  for(const p of [...BUILTIN_PRESETS,...customPresets])el.add(new Option(p.name,p.id));
+  el.value=getPreset(selected)?selected:'';
+}
+function fmList(){
+  const el=fmEl('recall');el.replaceChildren(new Option('Select a saved mix…',''));
+  for(const p of customPresets)if(p.recipe?.parts?.length===6)el.add(new Option(p.name,p.id));
+  el.disabled=el.options.length===1;
+}
+function fmRecall(id){
+  const p=getPreset(id);if(!p?.recipe)return;
+  p.recipe.parts.forEach(([source,text],i)=>{
+    fmEl('s'+i).value=getPreset(source)?source:'';
+    fmEl('t'+i).value=text;
+  });
+  fmEl('bpm').value=p.recipe.bpm;fmEl('bed').value=p.recipe.bed;
+  fmEl('song').value=id;fmEl('name').value=(p.name+' remix').slice(0,100);fmRender();
+}
+function fmOpen(){
+  fmList();
+  if(!fmEl('parts').children.length)return fmReset();
+  for(let i=0;i<6;i++)fmOptions(fmEl('s'+i),'Custom / off',v('fm-s'+i));
+  fmOptions(fmEl('song'),'Current editor',v('fm-song'));
+  fmRender();
+}
+function fmReset(){
+  fmList();
+  const box=fmEl('parts');box.replaceChildren();
+  fmRoles.forEach((role,i)=>{
+    const cell=document.createElement('div'),label=document.createElement('label'),s=document.createElement('select'),t=document.createElement('textarea');
+    label.textContent=role;s.id='fm-s'+i;t.id='fm-t'+i;t.rows=3;
+    t.setAttribute('aria-label',role+' direction');t.placeholder='Type a direction or leave blank to omit';
+    label.append(s);cell.append(label,t);box.append(cell);
+    fmOptions(s,'Custom / off','krampus-v'+[4,14,15,15,19,20][i]);
+    t.value=fmPart(getPreset(s.value),i);
+    s.onchange=()=>{
+      t.value=s.value?fmPart(getPreset(s.value),i):'';fmRender();
+      if(s.value&&!t.value)fmEl('status').textContent='No matching '+role+' tag. Enter a direction manually.';
+    };
+    t.oninput=()=>{s.value='';fmRender()};
+  });
+  fmOptions(fmEl('song'),'Current editor',(v('prompt-mode')==='lyrics'?v('actual-lyrics'):v('routing-override')).trim()?'':'krampus-v20');
+  fmEl('bed').value=getPreset('krampus-v20').style.split('\n').filter(x=>!/^\[(Disc_|Drums:|Tempo:)/.test(x)).join('\n');
+  fmEl('name').value='Frankenstein mix';fmEl('bpm').value=136;fmRender();
+}
+function fmDraft(){
+  const song=getPreset(v('fm-song'))||currentSnapshot();
+  const parts=fmRoles.map((_,i)=>v('fm-t'+i).trim());
+  const lines=v('fm-bed').split('\n'),style=lines.filter(x=>/^\[SESSION/i.test(x));
+  const voice=[...new Set(parts.slice(0,2).filter(Boolean))];
+  if(voice.length)style.push('[Disc_A: '+(voice.length>1?'One_singer, ':'')+voice.join(' + ')+']');
+  parts.slice(2).forEach((s,i)=>{if(s)style.push('['+['Disc_B','Disc_C','Disc_D','Drums'][i]+': '+s+']')});
+  style.push('[Tempo: '+v('fm-bpm')+'_BPM, 4_4, heavy_pocket]',...lines.filter(x=>x.trim()&&!/^\[SESSION/i.test(x)));
+  return {name:v('fm-name').trim()||'Frankenstein mix',style:style.join('\n'),lyrics:song.lyrics,mode:song.mode};
+}
+function fmRender(){
+  const p=fmDraft();
+  fmEl('style').textContent=p.style;fmEl('lyrics').textContent=p.lyrics;
+  fmEl('caption').textContent=(p.mode==='lyrics'?'Lyrics':'Routing')+' · '+p.lyrics.length+'/3000';
+  fmEl('count').textContent='Style · '+p.style.length+'/1000';
+  fmEl('status').textContent=!fmEl('bpm').checkValidity()||!v('fm-bpm')?'Enter a tempo from 30 to 300 BPM.':
+    p.style.length>1000||p.lyrics.length>3000?'Above target. Shorten the mix or lyrics before pasting. Nothing is truncated.':'';
+  return p;
+}
+function fmReady(){
+  const p=fmRender();
+  if(!v('fm-bpm')||!fmEl('bpm').reportValidity())return;
+  if(!p.lyrics.trim()||!isValidPreset(p)){fmEl('status').textContent='Select a song or enter lyrics in the editor.';return}
+  return p;
+}
+function fmUse(){
+  const p=fmReady();if(!p)return;
+  if(!window.confirm('Replace the current editor draft with this mix? Saved presets stay unchanged.'))return;
+  refreshPresetOptions();applyPreset(p);generateAndShow();
+}
+function fmSave(){
+  const p=fmReady();if(!p)return;
+  const saved={...p,id:newPresetId(),recipe:{parts:fmRoles.map((_,i)=>[v('fm-s'+i),v('fm-t'+i)]),bpm:v('fm-bpm'),bed:v('fm-bed')}};
+  if(persistCustomPresets([...customPresets,saved])){
+    refreshPresetOptions(v('preset-select'));fmOpen();
+    fmEl('status').textContent='Saved a new browser preset: '+p.name;
+  }else fmEl('status').textContent='Could not save in this browser. Open as a draft and export JSON.';
+}
+
 function showPanel(name,el){
+  if(name==='frank')fmOpen();
   if(name==='analysis')asOpen();
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
@@ -1547,7 +1714,7 @@ function refreshPresetOptions(selected=''){
 
 function updatePresetSelection(){
   const p=getPreset(v('preset-select'));
-  document.getElementById('preset-description').textContent=p?(p.description||'Personal prompt snapshot.'):'Select one of the twelve built-in sessions or a personal preset.';
+  document.getElementById('preset-description').textContent=p?(p.description||'Personal prompt snapshot.'):'Select a built-in session or a personal preset.';
   document.getElementById('load-preset').disabled=!p;
   document.getElementById('delete-preset').disabled=!p||!customPresets.some(item=>item.id===p.id);
 }
@@ -1642,7 +1809,7 @@ function generateAndShow(){
 
 function copyOut(id,btnId){
   const text=document.getElementById(id).textContent;
-  navigator.clipboard.writeText(text).then(()=>{
+  Promise.resolve().then(()=>navigator.clipboard.writeText(text)).then(()=>{
     const btn=document.getElementById(btnId);
     btn.textContent='copied';btn.classList.add('copied');
     setTimeout(()=>{btn.textContent='copy';btn.classList.remove('copied');},1500);
