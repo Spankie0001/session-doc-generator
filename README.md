@@ -66,23 +66,32 @@ runtime.
 - One-click copy for both fields
 - **Actual Lyrics mode:** paste original lyrics and section/vocal tags verbatim, or switch back to the original instrumental routing-map mode
 - **Editable prompt overrides:** use the gear builder or edit a complete Style prompt directly
-- **Presets:** twelve built-in Krampus Session Docs (V1–V12), browser-local custom preset save/load/update/delete, plus JSON import/export for portable backups
+- **Presets:** 19 built-in Krampus Session Docs (V1–V12, V14–V20), browser-local custom preset save/load/update/delete, plus JSON import/export for portable backups
 - Dark studio aesthetic
 
 ### How to Use
 
 1. Open the tool at https://spankie0001.github.io/session-doc-generator
 2. Open **Lyrics & Presets** and choose **Instrumental — routing map** or **Song — actual lyrics**.
-3. To start from a saved example, choose a Krampus V1–V12 preset and click **Load preset**. The Style and Lyrics fields load as editable prompt snapshots; the V4 preset uses the compact 2,966-character Lyrics version.
+3. To start from a saved example, choose a built-in Krampus preset and click **Load preset**. The Style and Lyrics fields load as editable prompt snapshots; the V4 preset uses the compact 2,966-character Lyrics version.
 4. To build a new session, clear the Style override with **Use builder style**, then select your genre and configure Session → Discs → Hook & Texture → Structure → Exclusions.
 5. In actual lyrics mode, paste your original lyrics with section and vocal tags. Your text passes through unchanged; it is not replaced with 0%_lyrics blocks. In instrumental mode, leave the routing override blank to retain the legacy generated map.
 6. Click **Generate Session Doc**, review character counts, then copy both fields to Suno.
 7. Name the current prompt pair and click **Save to this browser** to save a personal preset. Loading a personal preset and saving it under the same name updates that copy; built-ins remain read-only. JSON export/import is available for backups and transfer. Local presets are specific to the browser/origin and are not automatically synced to GitHub.
 8. *(Optional)* Run [AuralScript](https://github.com/Spankie0001/auralscript) on your generated audio for descriptive measurements, and iterate.
 
+### v5.0 — Frankenstein Mode
+
+Choose **Frankenstein Mode** in the sidebar to build a new band. The starting set combines V4 lead, V14 vocal texture, V15 rhythm and lead guitars, V19 bass and V20 drums. For an exact copy of the hand-written V20 prompts, load [V20](examples/krampus/session-doc-v20.md) from Lyrics & Presets.
+
+- Pick each source independently. Edit the extracted text directly, especially for custom docs whose instrument tags may combine multiple parts. Blank directions are omitted.
+- Select the current editor or a preset for Lyrics or routing. The mixer preserves these fields verbatim, including any instrument cues. Review them before generation.
+- **Save mix as new preset** stores a browser-local recipe. Reopen it inside the mixer to restore selections. **Open as new draft** sends a copy to Generate & Export and AuralScript. JSON export stores the finished prompt pair only.
+- The mixer assembles text instructions. It does not combine audio or guarantee a particular vocal sound.
+
 ### v4.0 — Lyrics & Presets
 
-The twelve built-in examples are stored directly in the HTML so they can be loaded without a network request. They use the prompt snapshots in [examples/krampus](examples/krampus/README.md). Lyrics mode changes Disc A to an original vocal performance and uses original instrumental layer descriptions for B–D when generating Style from builder settings. Existing instrumental routing mode remains unchanged. A preset stores the full Style/Lyrics pair and mode, not every historical builder dropdown selection.
+The built-in examples are stored directly in the HTML so they can be loaded without a network request. They use the prompt snapshots in [examples/krampus](examples/krampus/README.md). Lyrics mode changes Disc A to an original vocal performance and uses original instrumental layer descriptions for B–D when generating Style from builder settings. Existing instrumental routing mode remains unchanged. A preset stores the full Style/Lyrics pair and mode, not every historical builder dropdown selection.
 
 Character counters warn about the 1,000/3,000-character targets; longer entries are not silently truncated. JSON import validates the preset format before changing the editors. Browser storage failures are reported, and JSON provides a portable fallback.
 
