@@ -57,7 +57,7 @@ for(const g of genres){
   assert.ok(app.get('style-out').textContent.length<=1000);
 }
 console.log('PASS: 32/32 instrumental genre defaults generate routing maps; style lengths <= 1000.'+(original?' Legacy outputs match exactly.':''));
-for(const i of [1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19,20]){
+for(const i of [1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19,20,21,21.1]){
   app.get('preset-select').value='krampus-v'+i;
   app.eval('updatePresetSelection();loadSelectedPreset();generate()');
   const sections=[...read('examples/krampus/session-doc-v'+i+'.md').matchAll(/```text\n([\s\S]*?)\n```/g)].map(m=>m[1]);
@@ -66,7 +66,7 @@ for(const i of [1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19,20]){
   assert.equal(app.get('delete-preset').disabled,true);
   assert.ok(sections[0].length<=1000&&sections.at(-1).length<=3000);
 }
-console.log('PASS: 19/19 built-in presets exactly match repository snapshots; V4 compact version.');
+console.log('PASS: 21/21 built-in presets exactly match repository snapshots; V4 compact version.');
 const cache=new Map();
 app=load(updated,cache);
 app.get('prompt-mode').value='lyrics'; app.eval('updateMode()');
@@ -124,3 +124,18 @@ assert.doesNotMatch(band.eval("fmPart(getPreset('krampus-v8'),5)"),/Bass/);
 assert.match(band.eval("fmPart(getPreset('krampus-v8'),5)"),/Snare_Ghost/);
 assert.match(band.eval("fmPart(getPreset('krampus-v15'),3)"),/lead_guitar/);
 console.log('PASS: Frankenstein instrument mapping across all built-ins.');
+
+const cueSource=app.eval("getPreset('krampus-v21.1').lyrics");
+const cueWords=s=>s.split('\n').filter(l=>l.trim()&&!l.startsWith('['));
+assert.deepEqual(cueWords(cueSource),cueWords(app.eval("getPreset('krampus-v20').lyrics")));
+assert.deepEqual(cueWords(cueSource),cueWords(app.eval("getPreset('krampus-v21').lyrics")));
+const edit=app.eval("cueChange");
+const line=cueSource.split('\n').indexOf('The adults.');
+assert.ok(line>0);
+const inserted=edit(cueSource,line,'DROP | D5 | Double-time drums','One beat silence');
+assert.ok(inserted.text.includes('[One beat silence]\n[DROP | D5 | Double-time drums]\nThe adults.'));
+assert.deepEqual(cueWords(inserted.text),cueWords(cueSource));
+assert.equal(edit(cueSource,line,'','',true),null);
+assert.equal(edit(cueSource,0,'Beat',''),null);
+assert.deepEqual(cueWords(edit(inserted.text,inserted.index,'BREAKDOWN | Bass only','').text),cueWords(cueSource));
+console.log('PASS: section insertion, replacement, protected headers and original words.');
