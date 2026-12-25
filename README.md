@@ -153,7 +153,7 @@ Session Doc Prompting methodology.
 
 ## Worked Examples and Listening Notes
 
-- [Krampus — A Thousand Years of Bad Advice](examples/krampus/README.md) (2026-12-24): original lyric-bearing heavy-metal Session Docs, with one Russian-accented male vocalist, two analog production configurations, paste-ready Suno prompts, and an A/B test plan. The creator reported a positive initial result for V1; the V2 comparison and objective measurements are pending.
+- [Krampus — A Thousand Years of Bad Advice](examples/krampus/README.md) (2026-12-24): four original lyric-bearing heavy-metal Session Docs, including a comparison of hypothetical 1970s production and historically documented Regent Sound / Island Studios album-session details. Includes paste-ready Suno prompts, character counts, citations, and a listening-test plan. The creator reported positive subjective results for V1 and V4; controlled measurements are pending.
 
 ---
 
