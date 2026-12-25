@@ -2,9 +2,11 @@
 
 **Date:** 2026-12-24  
 **Song:** A Thousand Years of Bad Advice (original Krampus monologue)  
-**Objective:** Test a narrative/lyric-bearing Session Doc against the existing four-function prompting workflow and compare eleven rock and metal production configurations, including a historically informed 1970 session.
+**Objective:** Test a narrative/lyric-bearing Session Doc against the existing four-function prompting workflow and compare twelve rock and metal production configurations, including a historically informed 1970 session.
 
 ## Prompt snapshots
+
+- [V12 — Theatrical art rock](session-doc-v12.md) features guitar orchestration and music hall piano. Listening results pending.
 
 - [V11 — Headley Grange hard rock](session-doc-v11.md) uses drum replies and a folk bridge. Listening results pending.
 
