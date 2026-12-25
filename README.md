@@ -151,6 +151,12 @@ Session Doc Prompting methodology.
 
 ---
 
+## Worked Examples and Listening Notes
+
+- [Krampus — A Thousand Years of Bad Advice](examples/krampus/README.md) (2026-12-24): original lyric-bearing heavy-metal Session Docs, with one Russian-accented male vocalist, two analog production configurations, paste-ready Suno prompts, and an A/B test plan. The creator reported a positive initial result for V1; the V2 comparison and objective measurements are pending.
+
+---
+
 ## Related Project
 
 **AuralScript** — a Python tool that converts audio files into 
