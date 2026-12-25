@@ -108,6 +108,7 @@ textarea{resize:vertical;min-height:55px;line-height:1.5}
     <div class="nav-item" onclick="showPanel('exclusions',this)">06 — Exclusions</div>
     <div class="nav-label">Output</div>
     <div class="nav-item" id="nav-output" onclick="showPanel('output',this)">Generate &amp; Export</div>
+    <div class="nav-item" onclick="showPanel('analysis',this)">AuralScript · Compare</div>
     <div class="nav-label">Info</div>
     <div style="font-size:0.67rem;color:var(--text3);line-height:1.6;font-family:var(--mono);padding:0 0.25rem">
       Session Doc Prompting uses real studio metadata to pattern-match Suno training data.<br><br>
@@ -312,6 +313,24 @@ textarea{resize:vertical;min-height:55px;line-height:1.5}
       <div class="card"><div class="field-label">Instrument exclusions</div><div class="pill-group" id="excl-inst-pills"></div></div>
     </div>
 
+<div class="panel" id="panel-analysis">
+  <div class="section-title">// AuralScript · compare a take</div>
+  <div class="card">
+    <p style="line-height:1.6;margin-bottom:1rem">Load a preset or edit your Session Doc first. Choose an audio file for a local estimate or a JARVIS AuralScript report for detailed measurements. Files stay in this browser.</p>
+    <details><summary id="as-name"></summary><pre id="as-source" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>
+    <label class="field-group">Suno audio or AuralScript report<input type="file" id="as-file" accept="audio/*,.txt" onchange="asReset()"></label>
+    <div class="grid-2">
+    <label class="field-group">Target BPM<input id="as-tempo" type="number" min="40" max="240" placeholder="Optional" oninput="asReset()"></label>
+    <label class="field-group">Finish before (seconds)<input id="as-limit" type="number" min="1" value="240" oninput="asReset()"></label>
+    </div>
+    <button class="btn-generate" onclick="asRun()">Compare with Session Doc</button>
+    <p id="as-status" role="status"></p>
+  </div>
+  <div id="as-results" hidden>
+    <div class="card"><div class="output-header">Take notes<button id="as-copy" class="btn-copy" onclick="copyOut('as-notes','as-copy')">copy</button></div><div id="as-notes" class="output-area"></div></div>
+    <div class="card"><div class="output-header"><span id="as-count"></span><button id="as-copy2" class="btn-copy" onclick="copyOut('as-draft','as-copy2')">copy</button></div><div class="output-area" id="as-draft"></div><p>Test this Style with your original Lyrics. Your saved presets and editor are unchanged.</p></div>
+  </div>
+</div>
     <!-- OUTPUT -->
     <div class="panel" id="panel-output">
       <div class="section-title">// generate & export</div>
@@ -1038,7 +1057,115 @@ let selectedExclMood=[];
 let selectedExclInst=[];
 let selectedStructure=[...DB.structures];
 
+
+const asEl=id=>document.getElementById('as-'+id);
+let asVersion=0, asDoc;
+function asReset(){
+  asVersion++;
+  asEl('results').hidden=true;
+  asEl('status').textContent='';
+}
+const bpmPattern=/(\d{2,3}(?:\.\d+)?)\s*[_ -]?BPM\b/i;
+function asOpen(){
+  asReset();
+  const doc=currentSnapshot();
+  if(JSON.stringify(doc)!==JSON.stringify(asDoc)){
+    asEl('tempo').value=doc.style.match(bpmPattern)?.[1]||'';
+    asEl('limit').value=240;
+  }
+  asDoc=doc;
+  asEl('name').textContent=doc.name+' · review original';
+  asEl('source').textContent=doc.style+'\n\n'+doc.lyrics;
+}
+function asReport(s){
+  const t=s.match(/Duration:\s*(\d+):([0-5]?\d(?:\.\d+)?)/);
+  const bpm=Number(s.match(/BPM:\s*([\d.]+)/)?.[1]);
+  if(!/^AURALSCRIPT v/im.test(s)||!t||!bpm)throw Error('Choose an AuralScript extractor TXT report with duration and BPM.');
+  const extra=s.split(/\r?\n/).map(x=>x.trim()).filter(x=>/^(Source|Dynamic Range|Bass vs Hi-Mid|Onsets\/sec|Centroid|Side\/Mid Ratio|Tempo Stability):/.test(x)).slice(0,7);
+  return {seconds:+t[1]*60+Number(t[2]),bpm,extra,method:'AuralScript report'};
+}
+async function asAudio(file){
+  if(file.size>80000000)throw Error('For files over 80 MB, use a TXT report.');
+  const ctx=new OfflineAudioContext(1,1,22050);
+  const audio=await ctx.decodeAudioData(await file.arrayBuffer());
+  const x=audio.getChannelData(0), y=audio.numberOfChannels>1?audio.getChannelData(1):x;
+  if(audio.duration<8)throw Error('Choose at least eight seconds of audio.');
+  // Positive log-energy changes at 200 Hz, with a second band for transients.
+  const env=[],levels=[];
+  let prev=0,high=0,mid=0,side=0;
+  for(let i=1;i+110<x.length;i+=110){
+    let a=0,b=0;
+    for(let j=i;j<i+110;j++){
+      a+=x[j]**2+y[j]**2;
+      b+=(x[j]-x[j-1])**2+(y[j]-y[j-1])**2;
+      mid+=(x[j]+y[j])**2;side+=(x[j]-y[j])**2;
+    }
+    const u=Math.log(a+.002),h=Math.log(b+.002);
+    env.push(Math.max(0,u-prev)+Math.max(0,h-high));prev=u;high=h;
+    if(i%11000===1)levels.push(10*Math.log10(a/220+1e-10));
+  }
+  if(mid+side<.001)throw Error('No audible signal detected.');
+  let best=0,bpm;
+  for(let k=60;k<=200;k+=.25){
+    const lag=60*audio.sampleRate/(110*k);
+    let score=0;
+    for(let n=1;n<=3;n++){
+      const d=Math.round(lag*n);
+      for(let j=d;j<env.length;j++)score+=env[j]*env[j-d]/n;
+    }
+    if(score>best){best=score;bpm=k;}
+  }
+  levels.sort((a,b)=>a-b);
+  const q=p=>levels[Math.floor(levels.length*p)];
+  return {seconds:audio.duration,bpm,method:'Browser estimate · confirm half or double tempo by ear',
+    extra:['Sampled energy spread (P90–P10) '+(q(.9)-q(.1)).toFixed(1)+' dB','Side/mid amplitude '+Math.sqrt(side/(mid+1e-10)).toFixed(3)]};
+}
+
+function asCompare(doc,m,target,limit){
+  const over=m.seconds-limit, hints=[],tags=[];
+  let style=doc.style;
+  if(over>=0){
+    const cut=Math.ceil(over+5);
+    hints.push('Trim about '+cut+' seconds for a five-second cushion. Shorten instrumental sections first. Keep the words.');
+    tags.push('Finish_by_'+Math.max(1,limit-5)+'s','No_extra_repeats','Short_transitions');
+  }else hints.push('Inside the limit by '+(-over).toFixed(1)+' s. Keep the current section count.');
+  if(target&&m.bpm){
+    const ratio=m.bpm/target;
+    if(Math.abs(ratio-1)<.025)hints.push('Tempo within 2.5%. Keep the pulse.');
+    else if(Math.abs(ratio-.5)<.04||Math.abs(ratio-2)<.1)hints.push('Possible half/double-time reading. Count the beat before changing tempo.');
+    else{
+      hints.push('Take runs '+(ratio>1?'fast':'slow')+'. Test a fixed pulse at '+target+' BPM. Check timing again after the change.');
+      tags.push('Steady_pulse','No_tempo_drift');
+    }
+    if(!bpmPattern.test(style))tags.push(target+'_BPM');
+    else if(+style.match(bpmPattern)[1]!==target)style=style.replace(bpmPattern,target+'_BPM');
+  }else hints.push('Set a target and confirm the pulse by ear before changing BPM.');
+  if(/organ_left/i.test(style))hints.push('Listen on headphones for organ left and guitar right. If they overlap, try alternating one-bar replies.');
+  if(/minimal_compression/i.test(style))hints.push('Check the quiet verse against the loudest chorus. If they feel level, try sparse verses and full-band choruses.');
+  if(tags.length)style='[Take: '+tags.join(', ')+']\n'+style;
+  return {style,notes:[doc.name,m.method,'Runtime '+m.seconds.toFixed(1)+' s • goal < '+limit+' s',
+    'Tempo '+(m.bpm?m.bpm.toFixed(1):'uncertain')+' BPM • goal '+(target||'unspecified'),...m.extra,'','Next take',...hints].join('\n')};
+}
+async function asRun(){
+  asReset();
+  const id=asVersion,file=asEl('file').files[0],limit=+v('as-limit'),target=+v('as-tempo');
+  try{
+    if(!file)throw Error('Choose audio or a report first.');
+    if(!limit||!asEl('limit').checkValidity()||!asEl('tempo').checkValidity())throw Error('Check your seconds and BPM targets.');
+    asEl('status').textContent='Reading '+file.name+'…';
+    const m=/\.txt$/i.test(file.name)?asReport(await file.text()):await asAudio(file);
+    if(id!==asVersion)return;
+    const r=asCompare(asDoc,m,target,limit);
+    asEl('notes').textContent=file.name+'\n'+r.notes;
+    asEl('draft').textContent=r.style;
+    asEl('count').textContent=(r.style===asDoc.style?'Original':'Trial')+' Style · '+r.style.length+'/1000'+(r.style.length>1000?' · shorten before pasting':'');
+    asEl('results').hidden=false;
+    asEl('status').textContent='Comparison ready · suggestions are experiments, not guarantees.';
+  }catch(e){if(id===asVersion)asEl('status').textContent=e.name==='EncodingError'?'Cannot decode this file. Try WAV, MP3 or TXT.':e.message;}
+}
+
 function showPanel(name,el){
+  if(name==='analysis')asOpen();
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   document.getElementById('panel-'+name).classList.add('active');
