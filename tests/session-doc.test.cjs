@@ -57,7 +57,7 @@ for(const g of genres){
   assert.ok(app.get('style-out').textContent.length<=1000);
 }
 console.log('PASS: 32/32 instrumental genre defaults generate routing maps; style lengths <= 1000.'+(original?' Legacy outputs match exactly.':''));
-for(const i of [1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18]){
+for(const i of [1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19]){
   app.get('preset-select').value='krampus-v'+i;
   app.eval('updatePresetSelection();loadSelectedPreset();generate()');
   const sections=[...read('examples/krampus/session-doc-v'+i+'.md').matchAll(/```text\n([\s\S]*?)\n```/g)].map(m=>m[1]);
@@ -66,7 +66,7 @@ for(const i of [1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18]){
   assert.equal(app.get('delete-preset').disabled,true);
   assert.ok(sections[0].length<=1000&&sections.at(-1).length<=3000);
 }
-console.log('PASS: 17/17 built-in presets exactly match repository snapshots; V4 compact version.');
+console.log('PASS: 18/18 built-in presets exactly match repository snapshots; V4 compact version.');
 const cache=new Map();
 app=load(updated,cache);
 app.get('prompt-mode').value='lyrics'; app.eval('updateMode()');
