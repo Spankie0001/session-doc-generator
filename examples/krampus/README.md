@@ -2,14 +2,17 @@
 
 **Date:** 2026-12-24  
 **Song:** A Thousand Years of Bad Advice (original Krampus monologue)  
-**Objective:** Test a narrative/lyric-bearing Session Doc against the existing four-function prompting workflow and compare two distinct analog metal production configurations.
+**Objective:** Test a narrative/lyric-bearing Session Doc against the existing four-function prompting workflow and compare four analog metal production configurations, including a historically informed 1970 session.
 
 ## Prompt snapshots
 
 - [V1 — Analog groove metal](session-doc-v1.md): 856/1000 Style characters; 2708/3000 Lyrics characters.
 - [V2 — Arena metal](session-doc-v2.md): 861/1000 Style characters; 2728/3000 Lyrics characters.
 
-Both contain complete paste-ready fields and identical performed words and section cues. Only the session and routing headers differ in the Lyrics field. These are hypothetical production references, not claims about any actual recording session or requests to retrieve existing vocal samples, riffs, melodies or recordings.
+- [V3 — 1970s proto-metal (hypothetical)](session-doc-v3.md): 856/1000 Style characters; 2833/3000 Lyrics characters.
+- [V4 — Historically informed 1970 analog session](session-doc-v4.md): 852/1000 Style characters; 3066 original Lyrics characters. A compact 2966/3000-character variant preserves all performed words and shortens only instrumental cues.
+
+V1 and V2 have identical performed words and section cues; only the session and routing headers differ in the Lyrics field. V3 and V4 remove the specified accent and replace the explicit profanity with “effing”; all performed words in V3 and V4 are identical. The V1–V3 sessions are hypothetical. V4 uses documented album-session facts as production references for a new composition, not as a claim of actual participation, a track-specific engineering log, or a request to retrieve existing samples or recordings.
 
 ## What worked (creator feedback)
 
@@ -18,6 +21,40 @@ Both contain complete paste-ready fields and identical performed words and secti
 - The first Session Doc was received with the creator's report: “That works amazingly well…” This is positive subjective feedback on V1, not a controlled listening test or evidence about any individual gear tag.
 - Combining the generator's session metadata with actual lyrics, instead of its default 0%_lyrics routing map, was useful for this narrative song.
 - Both Style fields fit the 1,000-character target; both Lyrics fields fit the generator's 3,000-character target. No performed lyrics were changed for V2.
+
+- V3/V4 remove the Russian/British accent instructions altogether, retain one male vocalist, and change the bridge line to “I see the effing problem” because the creator reported Suno flagging the explicit language. It has not been verified that the softened wording is accepted by every moderation configuration.
+- Following the V4 test, the creator reported that it “feels like a lost black sabath song, while still being totally new.” This is a subjective positive reaction, not proof of exact gear recreation or independent verification of the generated recording. No separate V3 listening result was supplied.
+- V4 exceeds the app's 3000-character Lyrics target by 66 characters; the saved file preserves the original test prompt and includes a compact 2966-character variant.
+
+## 1970 recording session research
+
+**Historical research scope:** Black Sabbath's *Paranoid* album (1970), which includes *War Pigs*. Public album credits and recollections from the production team are available; a complete track-specific session sheet was not located. No existing recording, lyrics, riffs, or samples were used in producing the Krampus prompt.
+
+| Detail | Documented album-session information |
+|---|---|
+| Tracking | Regent Sound Studios, London |
+| Additional recording/mixing | Island Studios, Basing Street, London |
+| Producer | Rodger Bain |
+| Engineers | Tom Allom and Brian Humphries (some printed credits say Tony Allom) |
+| Regent console | Custom-built analog desk, modified to add midrange adjustment |
+| Regent tape | Two Studer one-inch four-track machines |
+| EQ | Pultec unit reported by Allom; exact model unconfirmed |
+| Microphone inventory | Neumann U67s and M49 recalled, along with older AKG and pencil condenser microphones; exact assignments are not known |
+| Drum capture | Stereo recording using pencil condenser mics, per Allom |
+| Bass capture | Split between direct input and a microphone on the speaker cabinet, per Bain |
+| Island facilities | Dick Swettenham-designed/modified console; Tannoy monitors in Lockwood cabinets |
+| Tape transfer | Mix's first-person account describes the four-track basics being moved to 16-track for additional recording and mixing |
+| Production approach | Relatively limited processing, careful microphone placement, raw live-band energy and selective overdubbing |
+| Period guitar rig | Iommi has described using Laney amplifiers and a Rangemaster booster. These are period equipment references, not track-specific confirmation of the precise models or settings for *War Pigs*. |
+
+Sources:
+
+- [Geezer Butler's official discography — album personnel and studio credits](https://www.geezerbutler.com/discog_sabbath/)
+- [Tony Iommi's official Paranoid album page](https://www.iommi.com/album/paranoid/)
+- [Mix — Classic Tracks: Black Sabbath's “Paranoid”](https://www.mixonline.com/recording/classic-tracks-black-sabbath-paranoid): firsthand recollections from the engineers, producer, and musicians, used for tape, console, microphone, bass, and drum information.
+- [Guitar World — Tony Iommi and James Hetfield's 1992 interview](https://www.guitarworld.com/features/tony-iommi-and-james-hetfield-1992-interview): discussion of Iommi's Laney and Rangemaster equipment.
+
+The V4 prompt's tempo, vocal direction, original lyrics, guitar and drum descriptors, routing labels, and ending are creative decisions for Krampus, not asserted historical facts about the source recording. The exact track-specific equipment, mic positions, settings, and individual takes remain unknown.
 
 ## A/B configuration
 
@@ -31,12 +68,24 @@ Both contain complete paste-ready fields and identical performed words and secti
 | Room/reverb | AMS RMX16 | Lexicon 480L |
 | Intent | Raw, analog groove metal | Polished, arena-sized metal |
 
-V1 had positive subjective feedback; V2 has been prepared for testing. No rendered audio, measured runtime, model version, settings, waveform comparison, or controlled listener results were supplied. Exact gear emulation, improved accent retention, and causal attribution to the metadata remain unverified. Several metadata choices change together, so this comparison does not isolate one variable.
+Additional 1970s variants:
+
+| Parameter | V3 (period-style hypothetical) | V4 (historical reference) |
+|---|---|---|
+| Console | Neve 8014 | Regent custom desk; Swettenham desk reference |
+| Tape | Ampex 440 | Studer one-inch four-track |
+| Guitar | Marshall JMP / Gibson SG | Laney / Rangemaster period reference |
+| Bass | Rickenbacker 4001 | Direct plus miked cabinet |
+| Drums | Ludwig Classic Maple | Stereo live-drum capture |
+| Vocal | Natural English, single gritty tenor | Same |
+| Intent | Generic 1970s proto-metal | Historically informed analog production |
+
+V1 and V4 received positive subjective feedback; V2 and V3 have no separate confirmed listening results. No rendered audio, measured runtime, model version, settings, waveform comparison, or controlled listener results were supplied. Exact gear emulation, improved accent retention, and causal attribution to the metadata remain unverified. Several metadata choices change together, so this comparison does not isolate one variable.
 
 ## Next test
 
-1. Use the same Suno model, generation settings, title and performed lyrics for each version; retain the outputs and record any seed if exposed.
-2. Generate multiple takes of each and the earlier four-function prompt. Listen for vocal role consistency, accent stability, lyric adherence, guitar weight, bass articulation, drum impact, arrangement transitions and actual runtime (under four minutes).
+1. Use the same Suno model, generation settings, title and performed lyrics within each comparison pair (V1/V2 or V3/V4); retain the outputs and record any seed if exposed. For a broader four-way comparison, normalize the accent and softened profanity first.
+2. Generate multiple takes of each and the earlier four-function prompt. Listen for vocal role consistency, accent stability (V1/V2 only), lyric adherence, guitar weight, bass articulation, drum impact, arrangement transitions and actual runtime (under four minutes).
 3. Compare loudness-matched versions without knowing which prompt generated them where practical. Record misses as well as successes.
 4. Use AuralScript on the creator-authorized generated audio for descriptive measurements if desired. Do not infer console identity from measurements alone.
 5. A future generator feature could add a vocal/lyrics mode: literal lyrics with preserved section tags and a single-vocalist routing template, plus character-limit checks. Keep the current instrumental routing mode intact.
