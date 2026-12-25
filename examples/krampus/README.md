@@ -2,9 +2,11 @@
 
 **Date:** 2026-12-24  
 **Song:** A Thousand Years of Bad Advice (original Krampus monologue)  
-**Objective:** Test a narrative/lyric-bearing Session Doc against the existing four-function prompting workflow and compare five rock and metal production configurations, including a historically informed 1970 session.
+**Objective:** Test a narrative/lyric-bearing Session Doc against the existing four-function prompting workflow and compare six rock and metal production configurations, including a historically informed 1970 session.
 
 ## Prompt snapshots
+
+- [V6 — Workshop blues rock](session-doc-v6.md) keeps V5’s words and gives the bartender’s replies to the lead guitar. Listening results pending.
 
 - [V5 — Progressive folk rock](session-doc-v5.md) uses the same performed words as V4, with flute replies and a new title. Listening results pending.
 
