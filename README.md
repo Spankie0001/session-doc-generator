@@ -66,7 +66,7 @@ runtime.
 - One-click copy for both fields
 - **Actual Lyrics mode:** paste original lyrics and section/vocal tags verbatim, or switch back to the original instrumental routing-map mode
 - **Editable prompt overrides:** use the gear builder or edit a complete Style prompt directly
-- **Presets:** 19 built-in Krampus Session Docs (V1–V12, V14–V20), browser-local custom preset save/load/update/delete, plus JSON import/export for portable backups
+- **Presets:** 21 built-in Krampus Session Docs (V1–V12, V14–V21 and V21.1), browser-local custom preset save/load/update/delete, plus JSON import/export for portable backups
 - Dark studio aesthetic
 
 ### How to Use
@@ -79,6 +79,12 @@ runtime.
 6. Click **Generate Session Doc**, review character counts, then copy both fields to Suno.
 7. Name the current prompt pair and click **Save to this browser** to save a personal preset. Loading a personal preset and saving it under the same name updates that copy; built-ins remain read-only. JSON export/import is available for backups and transfer. Local presets are specific to the browser/origin and are not automatically synced to GitHub.
 8. *(Optional)* Run [AuralScript](https://github.com/Spankie0001/auralscript) on your generated audio for descriptive measurements, and iterate.
+
+### v5.1 — Section Production
+
+Load [V21](examples/krampus/session-doc-v21.md) for the clean intro, [V21.1](examples/krampus/session-doc-v21.1.md) for the heavy intro, or any song in Lyrics mode. Choose **Section Production**. Pick an existing bracketed cue to edit it or a lyric line to insert a direction immediately before it. The controls append instructions to the text field. Clear conflicting text before replacing a cue. Adjust chords, guitar attack, drums, duration, breakdown or drop and optional pause. Check the preview and character count, then apply.
+
+Changes affect the current Lyrics draft. Style stays intact. Undo keeps up to 50 changes during the editing session. Save a new browser preset or open Generate & Export. Suno interprets these instructions, so verify actual timing and harmony in the render.
 
 ### v5.0 — Frankenstein Mode
 
