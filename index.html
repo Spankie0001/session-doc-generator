@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Session Doc Generator v3 — Suno AI Prompt Tool</title>
+<title>Session Doc Generator v4 — Suno AI Prompt Tool</title>
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0e0e0f;--bg2:#141416;--bg3:#1a1a1d;--border:#2a2a2e;--border2:#3a3a3f;--text:#e8e6e0;--text2:#8a8880;--text3:#5a5856;--accent:#c8a96e;--accent2:#8a6f3e;--red:#c85a4a;--green:#4a8a6a;--mono:'Space Mono',monospace;--sans:'DM Sans',sans-serif}
@@ -68,6 +68,24 @@ textarea{resize:vertical;min-height:55px;line-height:1.5}
 .hint{font-size:0.68rem;color:var(--text3);margin-top:0.3rem;line-height:1.4}
 .db-stat{font-family:var(--mono);font-size:0.6rem;color:var(--text3);margin-top:0.75rem;text-align:right}
 .credits{padding:1rem 2.5rem;border-top:1px solid var(--border);font-family:var(--mono);font-size:0.6rem;color:var(--text3);letter-spacing:0.04em;display:flex;gap:2rem;flex-wrap:wrap}
+.preset-actions{display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;margin-top:0.7rem}
+.btn-secondary{font-family:var(--mono);font-size:0.74rem;padding:0.5rem 0.8rem;background:var(--bg3);border:1px solid var(--border2);border-radius:4px;color:var(--text);cursor:pointer}
+.btn-secondary:hover{border-color:var(--accent2);color:var(--accent)}
+.btn-secondary:disabled{opacity:0.45;cursor:not-allowed}
+.preset-status{min-height:1.05rem;font-size:0.74rem;color:var(--accent);margin-top:0.65rem;line-height:1.4}
+.editor-head{display:flex;justify-content:space-between;gap:0.8rem;align-items:center;margin-bottom:0.35rem}
+.editor-head .field-label{margin:0}
+#style-override{min-height:140px}
+#actual-lyrics{min-height:300px}
+#routing-override{min-height:140px}
+.output-area{overflow-wrap:anywhere;word-break:normal}
+.mode-hint{font-size:0.77rem;color:var(--text2);line-height:1.5;margin-top:0.45rem}
+@media(max-width:760px){
+ .header{position:static;padding:1rem}.header-top{flex-wrap:wrap;gap:0.4rem}.tagline{font-size:0.6rem}
+ .main{grid-template-columns:1fr;min-height:0}.sidebar{position:static;display:flex;flex-wrap:wrap;gap:3px;height:auto;overflow:visible;padding:0.65rem;border-right:0;border-bottom:1px solid var(--border)}
+ .sidebar .nav-label,.sidebar>.nav-label~div:last-child{display:none}.nav-item{font-size:0.7rem;padding:0.45rem;margin:0}
+ .content{padding:1rem}.grid3,.grid2{grid-template-columns:1fr}.disc-grid{grid-template-columns:44px 1fr 1fr}.credits{padding:1rem}
+}
 </style>
 </head>
 <body>
@@ -75,20 +93,21 @@ textarea{resize:vertical;min-height:55px;line-height:1.5}
   <div class="header-top">
     <div class="logo">SESSION<span>_</span>DOC<span>.</span>GEN</div>
     <div class="tagline">Suno AI — Studio Metadata Prompt Engineering</div>
-    <div class="version">v3.0</div>
+    <div class="version">v4.0</div>
   </div>
 </div>
 <div class="main">
   <div class="sidebar">
     <div class="nav-label">Build</div>
-    <div class="nav-item active" onclick="showPanel('genre',this)">01 — Genre</div>
+    <div class="nav-item active" id="nav-lyrics" onclick="showPanel('lyrics',this)">Lyrics &amp; Presets</div>
+    <div class="nav-item" onclick="showPanel('genre',this)">01 — Genre</div>
     <div class="nav-item" onclick="showPanel('session',this)">02 — Session</div>
     <div class="nav-item" onclick="showPanel('discs',this)">03 — Discs</div>
     <div class="nav-item" onclick="showPanel('hook',this)">04 — Hook & Texture</div>
     <div class="nav-item" onclick="showPanel('structure',this)">05 — Structure</div>
     <div class="nav-item" onclick="showPanel('exclusions',this)">06 — Exclusions</div>
     <div class="nav-label">Output</div>
-    <div class="nav-item" onclick="showPanel('output',this)">Generate & Export</div>
+    <div class="nav-item" id="nav-output" onclick="showPanel('output',this)">Generate &amp; Export</div>
     <div class="nav-label">Info</div>
     <div style="font-size:0.67rem;color:var(--text3);line-height:1.6;font-family:var(--mono);padding:0 0.25rem">
       Session Doc Prompting uses real studio metadata to pattern-match Suno training data.<br><br>
@@ -100,8 +119,70 @@ textarea{resize:vertical;min-height:55px;line-height:1.5}
   </div>
   <div class="content">
 
+    <!-- LYRICS AND PRESETS -->
+    <div class="panel active" id="panel-lyrics">
+      <div class="section-title">// lyrics &amp; presets</div>
+      <div class="card">
+        <div class="field-group">
+          <label class="field-label" for="prompt-mode">Lyrics field mode</label>
+          <select id="prompt-mode" onchange="updateMode()">
+            <option value="instrumental">Instrumental — routing map (legacy)</option>
+            <option value="lyrics">Song — actual lyrics</option>
+          </select>
+          <div class="mode-hint" id="mode-hint"></div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="preset-select">Session Doc preset</label>
+          <select id="preset-select" onchange="updatePresetSelection()"></select>
+          <div class="hint" id="preset-description"></div>
+          <div class="preset-actions">
+            <button class="btn-secondary" id="load-preset" onclick="loadSelectedPreset()">Load preset</button>
+            <button class="btn-secondary" id="delete-preset" onclick="deleteSelectedPreset()" disabled>Delete saved preset</button>
+            <button class="btn-secondary" onclick="newDraft()">New draft</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="preset-name">Save current session as preset</label>
+          <input type="text" id="preset-name" placeholder="Name your preset" maxlength="100">
+          <div class="preset-actions">
+            <button class="btn-secondary" onclick="saveCurrentPreset()">Save to this browser</button>
+            <button class="btn-secondary" onclick="exportCurrentPreset()">Export JSON</button>
+            <button class="btn-secondary" onclick="document.getElementById('import-preset').click()">Import JSON</button>
+            <input type="file" id="import-preset" accept=".json,application/json" hidden onchange="importPreset(event)">
+          </div>
+          <div class="hint">Built-in presets are read-only; save your edits as a new copy. Personal presets stay in browser storage. Export JSON to back them up or move them to another device.</div>
+          <div class="preset-status" id="preset-status" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="editor-head">
+          <label class="field-label" for="style-override">Style prompt override (optional)</label>
+          <span class="char-count" id="style-editor-count"></span>
+        </div>
+        <textarea id="style-override" spellcheck="false" placeholder="Leave blank to generate a Style prompt from the existing builder." oninput="refreshEditorCounts()"></textarea>
+        <div class="preset-actions"><button class="btn-secondary" onclick="clearStyleOverride()">Use builder style</button></div>
+        <div class="hint">A loaded preset supplies an exact editable Style prompt. Clearing it switches back to your genre, gear and arrangement settings.</div>
+      </div>
+      <div class="card" id="actual-lyrics-card" hidden>
+        <div class="editor-head">
+          <label class="field-label" for="actual-lyrics">Actual lyrics and section tags</label>
+          <span class="char-count" id="lyrics-editor-count"></span>
+        </div>
+        <textarea id="actual-lyrics" spellcheck="false" placeholder="[Verse 1 - Male Vocal]&#10;Your original lyrics..." oninput="refreshEditorCounts()"></textarea>
+        <div class="hint">Paste original lyrics, vocal instructions and arrangement tags. They pass through unchanged; no 0%_lyrics routing blocks are added.</div>
+      </div>
+      <div class="card" id="routing-override-card">
+        <div class="editor-head">
+          <label class="field-label" for="routing-override">Instrumental routing override (optional)</label>
+          <span class="char-count" id="routing-editor-count"></span>
+        </div>
+        <textarea id="routing-override" spellcheck="false" placeholder="Leave blank to generate the original 0% lyrics routing map." oninput="refreshEditorCounts()"></textarea>
+      </div>
+      <button class="btn-generate" onclick="generateAndShow()">▶ Generate Session Doc</button>
+    </div>
+
     <!-- GENRE -->
-    <div class="panel active" id="panel-genre">
+    <div class="panel" id="panel-genre">
       <div class="section-title">// genre filter — 32 genres</div>
       <div class="card">
         <div class="field-label">Select primary genre — all dropdowns filter to match</div>
@@ -154,7 +235,7 @@ textarea{resize:vertical;min-height:55px;line-height:1.5}
     <div class="panel" id="panel-discs">
       <div class="section-title">// disc map — sample loadout</div>
       <div class="card">
-        <div class="hint" style="margin-bottom:0.9rem">Disc A is fixed as the vocal retrieval mechanism. Disc E is the scratch/turntable layer configured below.</div>
+        <div class="hint" style="margin-bottom:0.9rem"><span id="disc-mode-hint">Disc A specifies the vocal layer. Disc E is the scratch/turntable layer configured below.</span></div>
         <div id="disc-rows"></div>
       </div>
       <div class="card">
@@ -218,7 +299,7 @@ textarea{resize:vertical;min-height:55px;line-height:1.5}
     <div class="panel" id="panel-structure">
       <div class="section-title">// arrangement structure</div>
       <div class="card">
-        <div class="hint" style="margin-bottom:0.9rem">Checked sections encoded as 0% lyrics routing blocks in the lyrics field. Note: Suno coherence typically holds for 2-2.5 minutes — front-load important sections.</div>
+        <div class="hint" style="margin-bottom:0.9rem">Checked sections are encoded as 0% lyrics routing blocks in instrumental mode. In actual lyrics mode, the lyrics editor controls the section tags and arrangement.</div>
         <div id="structure-checks"></div>
       </div>
     </div>
@@ -242,7 +323,7 @@ textarea{resize:vertical;min-height:55px;line-height:1.5}
         </div>
         <div class="output-area" id="style-out"></div>
         <div class="output-header" style="margin-top:1.25rem">
-          <div class="output-label">Lyrics field (routing map)</div>
+          <div class="output-label" id="lyrics-output-label">Lyrics field (routing map)</div>
           <div class="output-meta"><div class="char-count" id="lyrics-count"></div><button class="btn-copy" id="copy-lyrics" onclick="copyOut('lyrics-out','copy-lyrics')">copy</button></div>
         </div>
         <div class="output-area" id="lyrics-out"></div>
@@ -252,7 +333,7 @@ textarea{resize:vertical;min-height:55px;line-height:1.5}
   </div>
 </div>
 <div class="credits">
-  <span>Session Doc Generator v3.0</span>
+  <span>Session Doc Generator v4.0</span>
   <span>Technique: DJ Dogman (Suno)</span>
   <span>Tool: Spankie0001</span>
   <span>32 genres | 900+ database entries</span>
@@ -847,6 +928,43 @@ hiphop:{label:"Golden_Era_Hip_Hop_scratch_vocabulary",techniques:["Baby-scratch"
 custom:{label:"Custom_scratch_vocabulary",techniques:[]}
 };
 
+// Preset snapshots: source provenance in examples/krampus/.
+const BUILTIN_PRESETS = [
+  {
+    "id": "krampus-v1",
+    "name": "Krampus — V1 · Analog groove metal",
+    "description": "Raw analog groove metal; Russian-accented male Krampus.",
+    "mode": "lyrics",
+    "style": "[SESSION: Sound_City_Studios_LA_1992 — hypothetical_session]\n[Engineer: Terry_Date — heavy_clarity_reference]\n[Genre: 1990s_Groove_Metal, Heavy_Metal, Gothic_Thrash, Dark_Folk]\n[Tempo: 116_BPM]\n[Gear: Neve_8028, Studer_A800, Neve_1073_preamp, Marshall_JCM800_high_gain, Pearl_Export_kit, AMS_RMX16_small_room, TC_Electronic_2290, MXR_Phase_90, SSL_G-Bus_comp]\n[Disc_A: Original_male_vocal — Russian_English_accent, gritty_chest_voice, spoken_to_aggressive_melodic]\n[Disc_B: Original_palm_muted_guitars — double_tracked, ominous]\n[Disc_C: Live_acoustic_drums — thunderous_half_time]\n[Disc_D: Clean_guitar_and_distant_bells — sinister_atmosphere]\n[Bass: Spector_bass_active — thick_punchy]\n[Texture: Analog_warmth, dry_verses, explosive_choruses]\n[Edit_Bed: Hard_stops, brief_wah_solo, abrupt_end]\n-no_duet -female_vocals -choir -vocoder -EDM -extended_outro",
+    "lyrics": "[TITLE: A Thousand Years of Bad Advice]\n[SESSION: Hypothetical_1990s_Metal_Session]\n[THEME: Krampus_questions_a_millennium_of_punishment]\n[VOCAL: Single_Male_Krampus, Russian_English_Accent, Gritty_Chest_Voice]\n[ROUTING: Vocal_to_dry_center; guitars_double_tracked; drums_and_bass_to_analog_bus]\n\n[Intro - Ominous clean guitar, bells]\n[Male Spoken - Russian English Accent]\nDecember twenty-sixth.\nAbsinthe, please.\nAnd the hundred-year-old cognac.\nA thousand years in the same profession.\nTime for a performance review.\n\n[Verse 1 - Male Vocal - Russian English Accent]\nA thousand winters keeping score,\nDragging chains from door to door.\nGenerations come and go,\nYet there's something I don't know.\nSpare the rod and spoil the child,\nBeat the wilderness out of the wild.\nWas I teaching right from wrong,\nOr just passing cruelty along?\n\n[Pre-Chorus - Male Vocal - Rising aggression]\nDid they learn to do what's right,\nOr learn to hide their sins from sight?\n\n[Chorus - Male Vocal - Heavy groove]\nWHO TAUGHT THE TEACHERS?\nWHO MADE THE RULES?\nWHO TURNED THE CHILDREN\nINTO FRIGHTENED FOOLS?\nWe handed down the hurt and shame,\nAnd called it goodness all the same.\nA thousand years of bad advice,\nGeneration after generation pays the price!\n\n[Verse 2 - Male Vocal - Russian English Accent]\nOnce the wolves were at the door,\nWinter starved the weak and poor.\nThe world was cruel, the world was cold,\nSurvival was the law of old.\nNow the wolves live in their phones,\nChildren fear they're all alone.\nWe've traded sticks and broken stones,\nFor invisible broken bones.\n\n[Pre-Chorus - Male Vocal]\nDifferent monsters, different chains,\nTell me, has the world really changed?\n\n[Chorus - Male Vocal - Heavy groove]\nWHO TAUGHT THE TEACHERS?\nWHO MADE THE RULES?\nWHO TURNED THE CHILDREN\nINTO FRIGHTENED FOOLS?\n\n[Half-time breakdown - Male Spoken - Russian English Accent]\nWho decided children needed frightening?\nThe adults.\nAnd who frightened them?\nTheir parents.\nAnd who frightened their parents?\nAh...\nI see the fucking problem.\n\n[Short wah guitar solo - Four bars]\n\n[Bridge - Male Vocal - Clean to heavy]\nWas I evil? Was I blind?\nJust a product of my time?\nShould I hang these chains to dry?\nLet another century pass me by?\nCan a demon change his ways?\nMake amends for darker days?\n\n[Final Chorus - Male Vocal - Defiant]\nBREAK THE CYCLE!\nBREAK THE CHAINS!\nSTOP INHERITING\nEACH OTHER'S PAIN!\nA thousand years of bad advice,\nGeneration after generation pays the price!\nAfter centuries of keeping score,\nI won't be handing down fear anymore!\n\n[Outro - Male Spoken - Russian English Accent]\nRetirement?\nNo.\nPerhaps I'll audit the adults.\nI'm going to need a bigger sack.\n\n[Glass clinks]\nAnd another cognac.\n\n[Hard stop]\n[End]"
+  },
+  {
+    "id": "krampus-v2",
+    "name": "Krampus — V2 · Arena metal",
+    "description": "Polished arena metal; same words and Russian-accented male Krampus.",
+    "mode": "lyrics",
+    "style": "[SESSION: Hypothetical_1991_Analog_Metal_Session]\n[Genre: Arena_Heavy_Metal, Groove_Metal, Thrash_Metal]\n[Tempo: 116_BPM, E_Minor]\n[Gear: SSL_4000G, Studer_A800, Neve_1073_preamp, Mesa_Boogie_high_gain, Marshall_4x12_cabinets, Tama_acoustic_drums, Lexicon_480L, TC_Electronic_2290, Urei_1176]\n[Disc_A: Original_male_vocal — Russian_English_accent, gritty_melodic_delivery, sarcastic_spoken_word]\n[Disc_B: Original_double_tracked_guitars — palm_muted, thick_distortion]\n[Disc_C: Huge_acoustic_drums — punchy_kick, explosive_snare, thunderous_toms]\n[Disc_D: Ominous_clean_guitars, atmospheric_sustain, distant_church_bells]\n[Bass: Music_Man_StingRay — aggressive_pick_attack]\n[Texture: Analog_density, cinematic_tension, wide_guitars]\n[Edit_Bed: Dramatic_stops, short_wah_solo, explosive_transitions]\n-no_duet -female_vocals -choir -EDM -metalcore -extended_outro",
+    "lyrics": "[TITLE: A Thousand Years of Bad Advice]\n[SESSION: Hypothetical_1991_Analog_Metal_Session]\n[THEME: Krampus_questions_a_millennium_of_punishment]\n[VOCAL: Single_Male_Krampus, Russian_English_Accent, Gritty_Chest_Voice]\n[ROUTING: Vocal_to_dry_center; guitars_double_tracked; drums_and_bass_to_SSL_4000G_to_Studer_A800]\n\n[Intro - Ominous clean guitar, bells]\n[Male Spoken - Russian English Accent]\nDecember twenty-sixth.\nAbsinthe, please.\nAnd the hundred-year-old cognac.\nA thousand years in the same profession.\nTime for a performance review.\n\n[Verse 1 - Male Vocal - Russian English Accent]\nA thousand winters keeping score,\nDragging chains from door to door.\nGenerations come and go,\nYet there's something I don't know.\nSpare the rod and spoil the child,\nBeat the wilderness out of the wild.\nWas I teaching right from wrong,\nOr just passing cruelty along?\n\n[Pre-Chorus - Male Vocal - Rising aggression]\nDid they learn to do what's right,\nOr learn to hide their sins from sight?\n\n[Chorus - Male Vocal - Heavy groove]\nWHO TAUGHT THE TEACHERS?\nWHO MADE THE RULES?\nWHO TURNED THE CHILDREN\nINTO FRIGHTENED FOOLS?\nWe handed down the hurt and shame,\nAnd called it goodness all the same.\nA thousand years of bad advice,\nGeneration after generation pays the price!\n\n[Verse 2 - Male Vocal - Russian English Accent]\nOnce the wolves were at the door,\nWinter starved the weak and poor.\nThe world was cruel, the world was cold,\nSurvival was the law of old.\nNow the wolves live in their phones,\nChildren fear they're all alone.\nWe've traded sticks and broken stones,\nFor invisible broken bones.\n\n[Pre-Chorus - Male Vocal]\nDifferent monsters, different chains,\nTell me, has the world really changed?\n\n[Chorus - Male Vocal - Heavy groove]\nWHO TAUGHT THE TEACHERS?\nWHO MADE THE RULES?\nWHO TURNED THE CHILDREN\nINTO FRIGHTENED FOOLS?\n\n[Half-time breakdown - Male Spoken - Russian English Accent]\nWho decided children needed frightening?\nThe adults.\nAnd who frightened them?\nTheir parents.\nAnd who frightened their parents?\nAh...\nI see the fucking problem.\n\n[Short wah guitar solo - Four bars]\n\n[Bridge - Male Vocal - Clean to heavy]\nWas I evil? Was I blind?\nJust a product of my time?\nShould I hang these chains to dry?\nLet another century pass me by?\nCan a demon change his ways?\nMake amends for darker days?\n\n[Final Chorus - Male Vocal - Defiant]\nBREAK THE CYCLE!\nBREAK THE CHAINS!\nSTOP INHERITING\nEACH OTHER'S PAIN!\nA thousand years of bad advice,\nGeneration after generation pays the price!\nAfter centuries of keeping score,\nI won't be handing down fear anymore!\n\n[Outro - Male Spoken - Russian English Accent]\nRetirement?\nNo.\nPerhaps I'll audit the adults.\nI'm going to need a bigger sack.\n\n[Glass clinks]\nAnd another cognac.\n\n[Hard stop]\n[End]"
+  },
+  {
+    "id": "krampus-v3",
+    "name": "Krampus — V3 · 1970s proto-metal",
+    "description": "Hypothetical period gear; natural English and softened profanity.",
+    "mode": "lyrics",
+    "style": "[SESSION: Hypothetical_1970s_British_Analog_Rock_Session]\n[Genre: Proto_Metal, Blues_Rock, Doom_Metal, Psychedelic_Protest_Rock]\n[Tempo: 108_BPM, E_Minor]\n[Gear: Neve_8014, Ampex_440, Neve_1073, Marshall_JMP_high_gain, Gibson_SG, Ludwig_Classic_Maple_kit, EMT_140_plate, Echoplex_tape_delay, Urei_1176]\n[Disc_A: Original_single_male_vocal — gritty_tenor, theatrical_urgency, sarcastic_spoken_word]\n[Disc_B: Original_blues_based_heavy_guitars — dark_fuzz, dynamic_riffs]\n[Disc_C: Live_drums — expressive_tom_fills, loose_human_groove]\n[Disc_D: Atmospheric_clean_guitar, sustained_feedback, distant_bells]\n[Bass: Rickenbacker_4001 — melodic_overdriven_bass]\n[Texture: Warm_analog_tape, organic_band_performance, vintage_heavy_rock]\n[Edit_Bed: Dramatic_stops, brief_blues_guitar_solo, abrupt_end]\n-no_duet -female_vocals -choir -EDM -metalcore -extended_outro",
+    "lyrics": "[TITLE: A Thousand Years of Bad Advice]\n[SESSION: Hypothetical_1970s_British_Analog_Rock_Session]\n[THEME: Krampus_questions_a_millennium_of_punishment]\n[VOCAL: Single_Male_Krampus, Gritty_Tenor, Natural_English, Theatrical_Urgency]\n[ROUTING: Dry_center_vocal; live_guitar_bass_drums; analog_tape_bus]\n\n[Intro - Ominous clean guitar, distant bells]\n[Male Spoken Word - Dry sarcasm]\nDecember twenty-sixth.\nAbsinthe, please.\nAnd the hundred-year-old cognac.\nA thousand years in the same profession.\nTime for a performance review.\n\n[Verse 1 - Male Vocal - Dark blues-metal groove]\nA thousand winters keeping score,\nDragging chains from door to door.\nGenerations come and go,\nYet there's something I don't know.\nSpare the rod and spoil the child,\nBeat the wilderness out of the wild.\nWas I teaching right from wrong,\nOr just passing cruelty along?\n\n[Pre-Chorus - Male Vocal - Rising aggression]\nDid they learn to do what's right,\nOr learn to hide their sins from sight?\n\n[Chorus - Male Vocal - Defiant protest rock]\nWHO TAUGHT THE TEACHERS?\nWHO MADE THE RULES?\nWHO TURNED THE CHILDREN\nINTO FRIGHTENED FOOLS?\nWe handed down the hurt and shame,\nAnd called it goodness all the same.\nA thousand years of bad advice,\nGeneration after generation pays the price!\n\n[Verse 2 - Male Vocal - Melodic bass, heavy blues guitar]\nOnce the wolves were at the door,\nWinter starved the weak and poor.\nThe world was cruel, the world was cold,\nSurvival was the law of old.\nNow the wolves live in their phones,\nChildren fear they're all alone.\nWe've traded sticks and broken stones,\nFor invisible broken bones.\n\n[Pre-Chorus - Male Vocal - Building tension]\nDifferent monsters, different chains,\nTell me, has the world really changed?\n\n[Chorus - Male Vocal - Heavy protest groove]\nWHO TAUGHT THE TEACHERS?\nWHO MADE THE RULES?\nWHO TURNED THE CHILDREN\nINTO FRIGHTENED FOOLS?\n\n[Breakdown - Slow doom-metal groove, dramatic stops]\n\n[Male Spoken Word - Sarcastic realization]\nWho decided children needed frightening?\nThe adults.\nAnd who frightened them?\nTheir parents.\nAnd who frightened their parents?\nAh...\nI see the effing problem.\n\n[Short blues-metal guitar solo - Four bars]\n\n[Bridge - Male Vocal - Clean guitar building into heavy distortion]\nWas I evil? Was I blind?\nJust a product of my time?\nShould I hang these chains to dry?\nLet another century pass me by?\nCan a demon change his ways?\nMake amends for darker days?\n\n[Final Chorus - Male Vocal - Raw and defiant]\nBREAK THE CYCLE!\nBREAK THE CHAINS!\nSTOP INHERITING\nEACH OTHER'S PAIN!\nA thousand years of bad advice,\nGeneration after generation pays the price!\nAfter centuries of keeping score,\nI won't be handing down fear anymore!\n\n[Outro - Male Spoken Word - Dry humor]\nRetirement?\nNo.\nPerhaps I'll audit the adults.\nI'm going to need a bigger sack.\n\n[Glass clinks]\nAnd another cognac.\n\n[Hard stop]\n[End]"
+  },
+  {
+    "id": "krampus-v4",
+    "name": "Krampus — V4 · Historical 1970 analog",
+    "description": "Documented album-session references; compact 2,966-character lyrics variant. Historical references, not a track-specific recording sheet.",
+    "mode": "lyrics",
+    "style": "[SESSION_REFERENCE: Regent_Sound_London_1970]\n[Secondary_Room: Island_Studios_Basing_Street_1970]\n[Production_Reference: Rodger_Bain, Tom_Allom, Brian_Humphries]\n[Gear: Custom_Analog_Console, Studer_1inch_4Track, Dick_Swettenham_Console, Pultec_EQ, Neumann_U67, Neumann_M49, Laney_Tube_Amp, Rangemaster_Treble_Booster, Gibson_SG]\n[Genre: British_Proto_Metal, Blues_Doom_Rock, Psychedelic_Protest_Rock]\n[Disc_A: Original_Single_Male_Vocal, Gritty_Tenor, Sarcastic_Spoken_Word]\n[Disc_B: Original_Blues_Based_Heavy_Guitars, Tube_Overdrive]\n[Disc_C: Live_Stereo_Drums, Expressive_Tom_Fills]\n[Disc_D: Melodic_Overdriven_Bass, DI_and_Miked_Cabinet]\n[Texture: Live_Band_Energy, Natural_Room_Bleed, Raw_Analog_Tape]\n[Edit_Bed: Minimal_Compression, Natural_Dynamics, Short_Guitar_Solo]\n[Tempo: 108_BPM]\n-no_duet -female_vocals -EDM -modern_metal -extended_outro",
+    "lyrics": "[TITLE: A Thousand Years of Bad Advice]\n[SESSION_REFERENCE: Regent_Sound_London_1970]\n[Secondary_Room: Island_Studios_Basing_Street]\n[THEME: Krampus_questions_a_millennium_of_punishment]\n[VOCAL: Single_Male_Krampus, Gritty_Tenor, Natural_English]\n\n[ROUTING: Dry_center_vocal; overdriven_tube_guitar; DI_and_miked_bass; live_stereo_drums; Studer_4Track; analog_mix_bus]\n\n[Intro - Ominous guitar, distant bells, analog tape hiss]\n\n[Male Spoken Word - Dry sarcasm]\nDecember twenty-sixth.\nAbsinthe, please.\nAnd the hundred-year-old cognac.\nA thousand years in the same profession.\nTime for a performance review.\n\n[Verse 1 - Male Vocal - Dark blues-metal groove]\nA thousand winters keeping score,\nDragging chains from door to door.\nGenerations come and go,\nYet there's something I don't know.\nSpare the rod and spoil the child,\nBeat the wilderness out of the wild.\nWas I teaching right from wrong,\nOr just passing cruelty along?\n\n[Pre-Chorus - Male Vocal - Rising aggression]\nDid they learn to do what's right,\nOr learn to hide their sins from sight?\n\n[Chorus - Male Vocal - Defiant protest rock]\nWHO TAUGHT THE TEACHERS?\nWHO MADE THE RULES?\nWHO TURNED THE CHILDREN\nINTO FRIGHTENED FOOLS?\nWe handed down the hurt and shame,\nAnd called it goodness all the same.\nA thousand years of bad advice,\nGeneration after generation pays the price!\n\n[Verse 2 - Male Vocal - Overdriven bass, heavy guitar, live drums]\nOnce the wolves were at the door,\nWinter starved the weak and poor.\nThe world was cruel, the world was cold,\nSurvival was the law of old.\nNow the wolves live in their phones,\nChildren fear they're all alone.\nWe've traded sticks and broken stones,\nFor invisible broken bones.\n\n[Pre-Chorus - Male Vocal - Building tension]\nDifferent monsters, different chains,\nTell me, has the world really changed?\n\n[Chorus - Male Vocal - Raw heavy protest groove]\nWHO TAUGHT THE TEACHERS?\nWHO MADE THE RULES?\nWHO TURNED THE CHILDREN\nINTO FRIGHTENED FOOLS?\n\n[Breakdown - Slow doom-metal groove, dramatic band stops]\n\n[Male Spoken Word - Sarcastic realization]\nWho decided children needed frightening?\nThe adults.\nAnd who frightened them?\nTheir parents.\nAnd who frightened their parents?\nAh...\nI see the effing problem.\n\n[Four-bar blues-metal solo, tom fills, feedback]\n\n[Bridge - Male Vocal - Clean guitar building into tube overdrive]\nWas I evil? Was I blind?\nJust a product of my time?\nShould I hang these chains to dry?\nLet another century pass me by?\nCan a demon change his ways?\nMake amends for darker days?\n\n[Final Chorus - Male Vocal - Raw, powerful, defiant]\nBREAK THE CYCLE!\nBREAK THE CHAINS!\nSTOP INHERITING\nEACH OTHER'S PAIN!\nA thousand years of bad advice,\nGeneration after generation pays the price!\nAfter centuries of keeping score,\nI won't be handing down fear anymore!\n\n[Outro - Male Spoken Word - Dry humor]\nRetirement?\nNo.\nPerhaps I'll audit the adults.\nI'm going to need a bigger sack.\n\n[Glass clinks]\nAnd another cognac.\n\n[Final chord, feedback, hard stop]\n\n[End]"
+  }
+];
+const PRESET_STORAGE_KEY='session-doc-generator-presets-v1';
+let customPresets=[];
 let selectedGenre='Hip-Hop';
 let selectedTextures=[];
 let selectedEdits=[];
@@ -861,6 +979,8 @@ function showPanel(name,el){
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   document.getElementById('panel-'+name).classList.add('active');
   el.classList.add('active');
+  if(name==='lyrics')refreshEditorCounts();
+  if(name==='output'&&document.getElementById('output-area').style.display!=='none')generate();
 }
 
 function pSel(id,items,withNone){
@@ -907,6 +1027,7 @@ function buildDiscRows(){
     if(d==='A'){
       const fix=document.createElement('div');
       fix.className='disc-fixed';
+      fix.id='disc-a-label';
       fix.textContent='In-Context_Vocal_Samples (fixed)';
       row.appendChild(fix);
     }else if(d==='E'){
@@ -1024,16 +1145,18 @@ function countEntries(){
   return n;
 }
 
-function generate(){
+function buildPrompts(){
   const s1=v('studio-primary'),s2=v('studio-secondary');
   const eng=v('engineer'),prod=v('producer');
   const con=v('gear-console'),tape=v('gear-tape'),preamp=v('gear-preamp');
   const bass=v('gear-bass'),amp=v('gear-amp'),keys=v('gear-keys');
   const rev=v('gear-reverb'),del=v('gear-delay'),mod=v('gear-mod');
   const drv=v('gear-drive'),comp=v('gear-comp'),drum=v('gear-drum');
-  const dB=v('disc-B-source'),dBn=v('disc-B-note');
-  const dC=v('disc-C-source'),dCn=v('disc-C-note');
-  const dD=v('disc-D-source'),dDn=v('disc-D-note');
+  const lyrical=v('prompt-mode')==='lyrics';
+  const dB=lyrical?'Original_primary_instrumental':v('disc-B-source'),dBn=v('disc-B-note');
+  const dC=lyrical?'Original_secondary_instrumental':v('disc-C-source'),dCn=v('disc-C-note');
+  const dD=lyrical?'Original_texture_layer':v('disc-D-source'),dDn=v('disc-D-note');
+  const discA=lyrical?'Original_vocal_performance': 'In-Context_Vocal_Samples';
   const scale=v('hook-scale'),intv=v('hook-interval');
   const call=v('hook-call'),resp=v('hook-response'),tens=v('hook-tension');
   const title=v('title-input')||'Untitled';
@@ -1053,13 +1176,13 @@ function generate(){
   const excls=[...selectedExclGenre,...selectedExclMood,...selectedExclInst].map(e=>'-'+e).join(' ');
   const structs=selectedStructure.length?selectedStructure:DB.structures;
 
-  const style=`[SESSION: ${s1}${s2?` —\nsecondary_room: ${s2}`:''}]
+  const generatedStyle=`[SESSION: ${s1}${s2?` —\nsecondary_room: ${s2}`:''}]
 [Engineer: ${eng} — ${prod}]
 [Gear: ${con}, ${tape}, ${preamp},
 ${amp}, ${drum}, ${keys},
 ${rev}, ${del}, ${mod},
 ${drv}, ${comp}]
-[Disc_A: In-Context_Vocal_Samples]
+[Disc_A: ${discA}]
 [Disc_B: ${dB}${dBn?' — '+dBn:''}]
 [Disc_C: ${dC}${dCn?' — '+dCn:''}]
 [Disc_D: ${dD}${dDn?' — '+dDn:''}]${discEStyleShort?'\n'+discEStyleShort:''}
@@ -1070,7 +1193,7 @@ ${call}, ${resp}, ${tens}]
 [Edit_Bed: ${edits}]
 ${excls}`.trim();
 
-  const lyrics=`[SESSION: ${s1}]
+  const generatedLyrics=`[SESSION: ${s1}]
 [TITLE: ${title}]
 [THEME: ${theme}]
 [Disc_A: In-Context_Vocal_Samples]
@@ -1090,18 +1213,192 @@ ${discEScratchBed}
 
 `+structs.map(s=>`[${s}: 0%_lyrics — ${s}_routing]`).join('\n');
 
+  return {
+    mode:lyrical?'lyrics':'instrumental',
+    style:v('style-override').trim()?v('style-override'):generatedStyle,
+    lyrics:lyrical?v('actual-lyrics'):(v('routing-override').trim()?v('routing-override'):generatedLyrics)
+  };
+}
+
+function updateCount(id,count,limit){
+  const el=document.getElementById(id);
+  el.textContent=count+'/'+limit;
+  el.className='char-count'+(count>limit?' over':count>limit*0.9?' warn':'');
+}
+
+function generate(){
+  const {style,lyrics,mode}=buildPrompts();
+  document.getElementById('lyrics-output-label').textContent=mode==='lyrics'?'Lyrics field (actual lyrics)':'Lyrics field (routing map)';
   const sEl=document.getElementById('style-out');
   const lEl=document.getElementById('lyrics-out');
   sEl.textContent=style;
   lEl.textContent=lyrics;
   document.getElementById('output-area').style.display='block';
-  const sc=style.length,lc=lyrics.length;
-  const sCt=document.getElementById('style-count');
-  const lCt=document.getElementById('lyrics-count');
-  sCt.textContent=sc+'/1000';
-  sCt.className='char-count'+(sc>1000?' over':sc>900?' warn':'');
-  lCt.textContent=lc+'/3000';
-  lCt.className='char-count'+(lc>3000?' over':lc>2700?' warn':'');
+  updateCount('style-count',style.length,1000);
+  updateCount('lyrics-count',lyrics.length,3000);
+}
+
+function refreshEditorCounts(){
+  const prompts=buildPrompts();
+  updateCount('style-editor-count',prompts.style.length,1000);
+  updateCount('lyrics-editor-count',v('actual-lyrics').length,3000);
+  updateCount('routing-editor-count',prompts.mode==='instrumental'?prompts.lyrics.length:v('routing-override').length,3000);
+  if(document.getElementById('output-area').style.display!=='none')generate();
+}
+
+function updateMode(){
+  const lyrical=v('prompt-mode')==='lyrics';
+  document.getElementById('actual-lyrics-card').hidden=!lyrical;
+  document.getElementById('routing-override-card').hidden=lyrical;
+  document.getElementById('mode-hint').textContent=lyrical
+    ?'Write or paste lyrics; the lyrics field preserves your text exactly. Style can be generated from the builder or supplied directly.'
+    :'The original generator produces an instrumental arrangement and routing map. You can optionally override either field.';
+  document.getElementById('disc-a-label').textContent=lyrical?'Original vocal performance':'In-Context_Vocal_Samples (fixed)';
+  document.getElementById('disc-mode-hint').textContent=lyrical
+    ?'For actual lyrics, Disc A is the original vocal performance. Discs B–D describe original instrumental layers; source selectors are disabled.'
+    :'Disc A is fixed in instrumental mode. Disc E is the scratch/turntable layer configured below.';
+  ['B','C','D'].forEach(d=>{
+    document.getElementById('disc-'+d+'-source').disabled=lyrical;
+    document.getElementById('disc-'+d+'-note').placeholder=lyrical?'original layer descriptor (optional)':'additional descriptor (optional)';
+  });
+  refreshEditorCounts();
+}
+
+function presetStatus(message){
+  document.getElementById('preset-status').textContent=message;
+}
+
+function isValidPreset(p){
+  return !!p&&typeof p.name==='string'&&p.name.trim().length>0&&p.name.length<=100
+    &&['lyrics','instrumental'].includes(p.mode)
+    &&typeof p.style==='string'&&typeof p.lyrics==='string'
+    &&p.style.length<=100000&&p.lyrics.length<=100000;
+}
+
+function readCustomPresets(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(PRESET_STORAGE_KEY)||'[]');
+    customPresets=Array.isArray(saved)?saved.filter(p=>isValidPreset(p)&&typeof p.id==='string'&&p.id.startsWith('user-')):[];
+  }catch(e){customPresets=[];presetStatus('Browser storage could not be read. JSON export and import remain available.');}
+}
+
+function persistCustomPresets(next){
+  try{localStorage.setItem(PRESET_STORAGE_KEY,JSON.stringify(next));customPresets=next;return true;}
+  catch(e){presetStatus('Browser storage is unavailable or full. Export the current prompt pair as JSON instead.');return false;}
+}
+
+function getPreset(id){return [...BUILTIN_PRESETS,...customPresets].find(p=>p.id===id);}
+
+function refreshPresetOptions(selected=''){
+  const select=document.getElementById('preset-select');
+  select.replaceChildren();
+  const empty=new Option('— choose a preset —','');
+  select.add(empty);
+  const built=document.createElement('optgroup');built.label='Built-in · Krampus';
+  BUILTIN_PRESETS.forEach(p=>built.appendChild(new Option(p.name,p.id)));
+  select.appendChild(built);
+  if(customPresets.length){
+    const custom=document.createElement('optgroup');custom.label='Saved in this browser';
+    customPresets.forEach(p=>custom.appendChild(new Option(p.name,p.id)));
+    select.appendChild(custom);
+  }
+  select.value=getPreset(selected)?selected:'';
+  updatePresetSelection();
+}
+
+function updatePresetSelection(){
+  const p=getPreset(v('preset-select'));
+  document.getElementById('preset-description').textContent=p?(p.description||'Personal prompt snapshot.'):'Select one of the four built-in sessions or a personal preset.';
+  document.getElementById('load-preset').disabled=!p;
+  document.getElementById('delete-preset').disabled=!p||!customPresets.some(item=>item.id===p.id);
+}
+
+function applyPreset(p){
+  document.getElementById('prompt-mode').value=p.mode;
+  document.getElementById('style-override').value=p.style;
+  document.getElementById(p.mode==='lyrics'?'actual-lyrics':'routing-override').value=p.lyrics;
+  document.getElementById('preset-name').value=p.name;
+  updateMode();
+}
+
+function loadSelectedPreset(){
+  const p=getPreset(v('preset-select'));
+  if(!p)return;
+  applyPreset(p);
+  presetStatus('Loaded: '+p.name+' — edit either prompt below.');
+}
+
+function newDraft(){
+  document.getElementById('preset-select').value='';
+  document.getElementById('preset-name').value='';
+  document.getElementById('style-override').value='';
+  document.getElementById('actual-lyrics').value='';
+  document.getElementById('routing-override').value='';
+  updatePresetSelection();
+  updateMode();
+  presetStatus('New draft. Builder settings have been retained.');
+}
+
+function clearStyleOverride(){
+  document.getElementById('style-override').value='';
+  refreshEditorCounts();
+  presetStatus('Style will be generated from builder settings.');
+}
+
+function currentSnapshot(){
+  const p=buildPrompts();
+  return {...p,name:v('preset-name').trim()||'Untitled Session Doc'};
+}
+
+function newPresetId(){return 'user-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);}
+
+function saveCurrentPreset(){
+  const p=currentSnapshot();
+  if(!v('preset-name').trim()){presetStatus('Enter a name before saving.');document.getElementById('preset-name').focus();return;}
+  if(p.mode==='lyrics'&&!p.lyrics.trim()){presetStatus('Enter lyrics before saving a song preset.');return;}
+  if(!isValidPreset(p)){presetStatus('Preset text is too large or invalid.');return;}
+  const existing=customPresets.find(x=>x.id===v('preset-select')&&x.name===p.name);
+  const saved={...p,id:existing?existing.id:newPresetId()};
+  const next=existing?customPresets.map(x=>x.id===saved.id?saved:x):[...customPresets,saved];
+  if(persistCustomPresets(next)){refreshPresetOptions(saved.id);presetStatus((existing?'Updated: ':'Saved: ')+saved.name);}
+}
+
+function deleteSelectedPreset(){
+  const p=customPresets.find(x=>x.id===v('preset-select'));
+  if(!p)return;
+  if(!window.confirm('Delete saved preset "'+p.name+'"?'))return;
+  if(persistCustomPresets(customPresets.filter(x=>x.id!==p.id))){refreshPresetOptions();presetStatus('Deleted saved preset. The current editor text is unchanged.');}
+}
+
+function exportCurrentPreset(){
+  const p=currentSnapshot();
+  if(!isValidPreset(p)){presetStatus('Preset text is too large or invalid.');return;}
+  const blob=new Blob([JSON.stringify({schema:'session-doc-generator-preset',version:1,...p},null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=(p.name.replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'')||'session-doc')+'.json';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  presetStatus('Exported the current Style and Lyrics fields.');
+}
+
+async function importPreset(event){
+  const file=event.target.files&&event.target.files[0];
+  if(!file)return;
+  try{
+    if(file.size>1000000)throw new Error('Preset file is too large.');
+    const p=JSON.parse(await file.text());
+    if(p.schema!=='session-doc-generator-preset'||p.version!==1||!isValidPreset(p))throw new Error('Invalid Session Doc preset file.');
+    document.getElementById('preset-select').value='';
+    updatePresetSelection();
+    applyPreset(p);
+    presetStatus('Imported: '+p.name+'. Use Save to keep it in this browser.');
+  }catch(e){presetStatus(e.message||'Import failed.');}
+  finally{event.target.value='';}
+}
+
+function generateAndShow(){
+  generate();
+  showPanel('output',document.getElementById('nav-output'));
 }
 
 function copyOut(id,btnId){
@@ -1138,6 +1435,9 @@ function init(){
   const total=countEntries();
   const stat=document.getElementById('db-stat');
   if(stat)stat.textContent=`${DB.genres.length} genres — ${total.toLocaleString()} database entries`;
+  readCustomPresets();
+  refreshPresetOptions();
+  updateMode();
 }
 
 init();
