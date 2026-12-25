@@ -2,9 +2,11 @@
 
 **Date:** 2026-12-24  
 **Song:** A Thousand Years of Bad Advice (original Krampus monologue)  
-**Objective:** Test a narrative/lyric-bearing Session Doc against the existing four-function prompting workflow and compare nine rock and metal production configurations, including a historically informed 1970 session.
+**Objective:** Test a narrative/lyric-bearing Session Doc against the existing four-function prompting workflow and compare ten rock and metal production configurations, including a historically informed 1970 session.
 
 ## Prompt snapshots
+
+- [V10 — Satirical jazz rock](session-doc-v10.md) adds marimba and trombone replies. Listening results pending.
 
 - [V9 — Britannia Row progressive rock](session-doc-v9.md) turns chains into a filtered synth pulse. Listening results pending.
 
