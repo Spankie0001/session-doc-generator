@@ -64,19 +64,29 @@ runtime.
   **Lyrics field routing map** (under 3000 chars)
 - Live character counts with warnings
 - One-click copy for both fields
+- **Actual Lyrics mode:** paste original lyrics and section/vocal tags verbatim, or switch back to the original instrumental routing-map mode
+- **Editable prompt overrides:** use the gear builder or edit a complete Style prompt directly
+- **Presets:** four built-in Krampus Session Docs (V1–V4), browser-local custom preset save/load/update/delete, plus JSON import/export for portable backups
 - Dark studio aesthetic
 
 ### How to Use
 
 1. Open the tool at https://spankie0001.github.io/session-doc-generator
-2. Select your primary genre — all dropdowns filter to match
-3. Work through the tabs: Session → Discs → Hook & Texture → Structure → Exclusions
-4. Click **Generate Session Doc**
-5. Copy both outputs directly into Suno's Style and Lyrics fields
-6. *(Optional)* Run [AuralScript](https://github.com/Spankie0001/auralscript) 
-   on the output to measure how close you landed against your reference 
-   track — then adjust your Session Doc to close the gap
-7. Iterate and refine
+2. Open **Lyrics & Presets** and choose **Instrumental — routing map** or **Song — actual lyrics**.
+3. To start from a saved example, choose a Krampus V1–V4 preset and click **Load preset**. The Style and Lyrics fields load as editable prompt snapshots; the V4 preset uses the compact 2,966-character Lyrics version.
+4. To build a new session, clear the Style override with **Use builder style**, then select your genre and configure Session → Discs → Hook & Texture → Structure → Exclusions.
+5. In actual lyrics mode, paste your original lyrics with section and vocal tags. Your text passes through unchanged; it is not replaced with 0%_lyrics blocks. In instrumental mode, leave the routing override blank to retain the legacy generated map.
+6. Click **Generate Session Doc**, review character counts, then copy both fields to Suno.
+7. Name the current prompt pair and click **Save to this browser** to save a personal preset. Loading a personal preset and saving it under the same name updates that copy; built-ins remain read-only. JSON export/import is available for backups and transfer. Local presets are specific to the browser/origin and are not automatically synced to GitHub.
+8. *(Optional)* Run [AuralScript](https://github.com/Spankie0001/auralscript) on your generated audio for descriptive measurements, and iterate.
+
+### v4.0 — Lyrics & Presets
+
+The four built-in examples are stored directly in the HTML so they can be loaded without a network request. They use the prompt snapshots in [examples/krampus](examples/krampus/README.md). Lyrics mode changes Disc A to an original vocal performance and uses original instrumental layer descriptions for B–D when generating Style from builder settings. Existing instrumental routing mode remains unchanged. A preset stores the full Style/Lyrics pair and mode, not every historical builder dropdown selection.
+
+Character counters warn about the 1,000/3,000-character targets; longer entries are not silently truncated. JSON import validates the preset format before changing the editors. Browser storage failures are reported, and JSON provides a portable fallback.
+
+Regression check (Node.js, no dependencies): `node tests/session-doc.test.cjs`. The test harness simulates DOM and browser storage, checks all 32 legacy genre defaults, compares preset text with the committed prompt snapshots, and tests lyric preservation, custom presets, and imports. For a byte-for-byte legacy comparison, provide a pre-v4 HTML file as the optional first argument. This harness does not replace a real-browser rendering test.
 
 ---
 
@@ -101,9 +111,7 @@ reverb, delay, mod, drive, comp, bass]
 -exclusion -exclusion -exclusion
 ```
 
-The lyrics field runs parallel — a pure routing map with 0% actual 
-lyrics, using section tags to encode arrangement, transitions, and 
-mix automation cues instead of words.
+In instrumental mode the lyrics field runs parallel — a pure routing map with 0% actual lyrics, encoding arrangement and mix cues. In actual lyrics mode, the original lyrics and their section tags are preserved instead.
 
 ---
 
@@ -142,7 +150,8 @@ Session Doc Prompting methodology.
 
 ## Roadmap
 
-- [ ] Preset save/load — name and recall session configurations
+- [x] Preset save/load — named editable prompt snapshots, built-in examples, browser-local storage, and JSON exchange
+- [x] Actual lyrics mode — preserve original lyrics and section tags in the Lyrics field
 - [ ] Multi-genre blending — hybrid filtered lists for fusion tracks
 - [ ] AuralScript integration — paste acoustic analysis numbers, auto-select matching gear
 - [ ] Export to .txt
