@@ -66,14 +66,14 @@ runtime.
 - One-click copy for both fields
 - **Actual Lyrics mode:** paste original lyrics and section/vocal tags verbatim, or switch back to the original instrumental routing-map mode
 - **Editable prompt overrides:** use the gear builder or edit a complete Style prompt directly
-- **Presets:** six built-in Krampus Session Docs (V1–V6), browser-local custom preset save/load/update/delete, plus JSON import/export for portable backups
+- **Presets:** seven built-in Krampus Session Docs (V1–V7), browser-local custom preset save/load/update/delete, plus JSON import/export for portable backups
 - Dark studio aesthetic
 
 ### How to Use
 
 1. Open the tool at https://spankie0001.github.io/session-doc-generator
 2. Open **Lyrics & Presets** and choose **Instrumental — routing map** or **Song — actual lyrics**.
-3. To start from a saved example, choose a Krampus V1–V6 preset and click **Load preset**. The Style and Lyrics fields load as editable prompt snapshots; the V4 preset uses the compact 2,966-character Lyrics version.
+3. To start from a saved example, choose a Krampus V1–V7 preset and click **Load preset**. The Style and Lyrics fields load as editable prompt snapshots; the V4 preset uses the compact 2,966-character Lyrics version.
 4. To build a new session, clear the Style override with **Use builder style**, then select your genre and configure Session → Discs → Hook & Texture → Structure → Exclusions.
 5. In actual lyrics mode, paste your original lyrics with section and vocal tags. Your text passes through unchanged; it is not replaced with 0%_lyrics blocks. In instrumental mode, leave the routing override blank to retain the legacy generated map.
 6. Click **Generate Session Doc**, review character counts, then copy both fields to Suno.
@@ -82,7 +82,7 @@ runtime.
 
 ### v4.0 — Lyrics & Presets
 
-The six built-in examples are stored directly in the HTML so they can be loaded without a network request. They use the prompt snapshots in [examples/krampus](examples/krampus/README.md). Lyrics mode changes Disc A to an original vocal performance and uses original instrumental layer descriptions for B–D when generating Style from builder settings. Existing instrumental routing mode remains unchanged. A preset stores the full Style/Lyrics pair and mode, not every historical builder dropdown selection.
+The seven built-in examples are stored directly in the HTML so they can be loaded without a network request. They use the prompt snapshots in [examples/krampus](examples/krampus/README.md). Lyrics mode changes Disc A to an original vocal performance and uses original instrumental layer descriptions for B–D when generating Style from builder settings. Existing instrumental routing mode remains unchanged. A preset stores the full Style/Lyrics pair and mode, not every historical builder dropdown selection.
 
 Character counters warn about the 1,000/3,000-character targets; longer entries are not silently truncated. JSON import validates the preset format before changing the editors. Browser storage failures are reported, and JSON provides a portable fallback.
 
@@ -162,7 +162,7 @@ Session Doc Prompting methodology.
 
 ## Worked Examples and Listening Notes
 
-- [Krampus — A Thousand Years of Bad Advice](examples/krampus/README.md) (2026-12-24): six original lyric-bearing rock and metal Session Docs, including a comparison of hypothetical 1970s production and historically documented Regent Sound / Island Studios album-session details. Includes paste-ready Suno prompts, character counts, citations, and a listening-test plan. The creator reported positive subjective results for V1 and V4; controlled measurements are pending.
+- [Krampus — A Thousand Years of Bad Advice](examples/krampus/README.md) (2026-12-24): seven original lyric-bearing rock and metal Session Docs, including a comparison of hypothetical 1970s production and historically documented Regent Sound / Island Studios album-session details. Includes paste-ready Suno prompts, character counts, citations, and a listening-test plan. The creator reported positive subjective results for V1 and V4; controlled measurements are pending.
 
 ---
 
