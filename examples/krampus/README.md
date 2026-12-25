@@ -2,9 +2,11 @@
 
 **Date:** 2026-12-24  
 **Song:** A Thousand Years of Bad Advice (original Krampus monologue)  
-**Objective:** Test a narrative/lyric-bearing Session Doc against the existing four-function prompting workflow and compare four analog metal production configurations, including a historically informed 1970 session.
+**Objective:** Test a narrative/lyric-bearing Session Doc against the existing four-function prompting workflow and compare five rock and metal production configurations, including a historically informed 1970 session.
 
 ## Prompt snapshots
+
+- [V5 — Progressive folk rock](session-doc-v5.md) uses the same performed words as V4, with flute replies and a new title. Listening results pending.
 
 - [V1 — Analog groove metal](session-doc-v1.md): 856/1000 Style characters; 2708/3000 Lyrics characters.
 - [V2 — Arena metal](session-doc-v2.md): 861/1000 Style characters; 2728/3000 Lyrics characters.
