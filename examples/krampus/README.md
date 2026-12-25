@@ -4,7 +4,67 @@
 **Song:** A Thousand Years of Bad Advice (original Krampus monologue)  
 **Objective:** Test a narrative/lyric-bearing Session Doc against the existing four-function prompting workflow and compare twelve rock and metal production configurations, including a historically informed 1970 session.
 
-## Prompt snapshots
+## Who Taught the Teachers? — December 25, 2026 checkpoint
+
+[Open the generator](https://spankie0001.github.io/session-doc-generator/) · v5.1 verified on GitHub Pages. The earlier working title was *A Thousand Years of Bad Advice*. Keep one male Krampus for speech and singing, the guitar as bartender, the clean-language punchline and the dry cognac ending. Target a finished take strictly under 4:00.
+
+### Listening decisions
+
+- **V4 and V14** are the creator’s favorite vocal takes. Keep the dry sarcasm, worn tenor and rougher edge under pressure. These are listening preferences, not measured voice identities.
+- **V15** delivered the desired guitar character. Leave space between the rhythm chops for the lead to answer the singer.
+- **V16** had excellent instrumentation but an ordinary vocal. Test stronger vocal contrast before changing the arrangement.
+- **V20** combines V4/V14 vocal directions, V15 guitars, V19 fingerstyle bass and hybrid drums. Load the preset for the exact text. Frankenstein Mode starts from the source parts for editing.
+- **V21** opened with more blues and psychedelic color than intended. The heavier sections worked. **V21.1** replaced the opening with immediate distortion, two stabs, a beat of silence and a full-band drop. The creator particularly liked the guitar. Keep the contrasting clean passage in verse two.
+
+### Reproduce or vary the experiment
+
+1. In Lyrics & Presets, load V21.1. Keep the Style field unchanged for the first comparison. The 112 BPM pulse stays steady during the double-time feel. The 3:30 target is a prompt, not a guaranteed runtime.
+2. In Section Production, edit a bracketed cue or select a lyric line to insert one before it. Try a two-bar double-time burst before the first chorus, a one-beat stop, then the impact. Keep the spoken breakdown sparse. Replace conflicting directions instead of stacking them. Review the 3,000-character target and save a new version.
+3. In Frankenstein Mode, choose lead vocal, optional texture for that singer, rhythm guitar, lead guitar, bass and drums. Review shared-track text and the original section tags. Saved recipes live in that browser. Export JSON for portable Style and Lyrics snapshots.
+4. Compare the rendered MP3 or AuralScript TXT against the correct source preset. Record runtime, tempo, vocal intelligibility, guitar impact and whether the stop actually lands. Browser estimates can differ from the full extractor. No prompt or tool guarantees exact notes or timing.
+
+### Measurements and next take
+
+| Take | Target / measured BPM | Runtime | LUFS | Loudness range |
+|---|---|---|---|---|
+| V4 | 108 / 108.2 | 4:13.6 | −15.4 | 6.5 LU |
+| V8 | 126 / 130.8 | 3:55.6 | −15.4 | 4.6 LU |
+
+Use decoded duration for the cutoff. V4 ran 13.6 seconds long. V8 had 4.4 seconds left. At 126 BPM with the same beat count, V8 would take roughly 244.6 seconds. Recheck the render after tempo changes.
+
+**V22 proposal, untested.** Blend V4 lead with V14 texture, V21.1 rhythm and drums, V15 guitar replies and V19 bass. Start from V21.1 Lyrics. Compare with the exact V21.1 baseline before changing additional cues.
+
+### Preset index
+
+21 built-ins. V13 was discussed but has no committed snapshot. Preserve the numbering.
+
+- [Krampus — V1 · Analog groove metal](session-doc-v1.md)
+- [Krampus — V2 · Arena metal](session-doc-v2.md)
+- [Krampus — V3 · 1970s proto-metal](session-doc-v3.md)
+- [Krampus — V4 · Historical 1970 analog](session-doc-v4.md)
+- [Krampus — V5 · Progressive folk rock](session-doc-v5.md)
+- [Krampus — V6 · Workshop blues rock](session-doc-v6.md)
+- [Krampus — V7 · Theatrical horror rock](session-doc-v7.md)
+- [Krampus — V8 · Montreux hard rock](session-doc-v8.md)
+- [Krampus — V9 · Britannia Row progressive rock](session-doc-v9.md)
+- [Krampus — V10 · Satirical jazz rock](session-doc-v10.md)
+- [Krampus — V11 · Headley Grange hard rock](session-doc-v11.md)
+- [Krampus — V12 · Theatrical art rock](session-doc-v12.md)
+- [Krampus V14 · Last Orders at Jackson’s](session-doc-v14.md)
+- [Krampus V15 · Nassau hard rock](session-doc-v15.md)
+- [Krampus V16 · Ridge Farm 1980](session-doc-v16.md)
+- [Krampus V17 · Tittenhurst Park 1980](session-doc-v17.md)
+- [Krampus V18 · Criteria Miami 1980](session-doc-v18.md)
+- [Krampus V19 · Kingsway London 1980](session-doc-v19.md)
+- [Krampus V20 · Frankenstein Session](session-doc-v20.md)
+- [Krampus V21 · 1991 groove metal](session-doc-v21.md)
+- [Krampus V21.1 · Immediate Impact](session-doc-v21.1.md)
+
+### Verification
+
+Run `node tests/session-doc.test.cjs` from the repository root. On December 25 all 21 snapshots and 32 instrumental defaults passed. Chromium checks covered saved mix recall, AuralScript handoff, cue insertion/removal, undo, reloading saved edits and 390-pixel layout. The v5.1 application commit is `f0e4d3f17f48ee3be80332b4ff8862dd4bb5582e`.
+
+## Earlier session notes and research
 
 - [V12 — Theatrical art rock](session-doc-v12.md) features guitar orchestration and music hall piano. Listening results pending.
 
