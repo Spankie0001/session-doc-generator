@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Session Doc Generator v5 — Suno AI Prompt Tool</title>
-<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0e0e0f;--bg2:#141416;--bg3:#1a1a1d;--border:#2a2a2e;--border2:#3a3a3f;--text:#e8e6e0;--text2:#8a8880;--text3:#5a5856;--accent:#c8a96e;--accent2:#8a6f3e;--red:#c85a4a;--green:#4a8a6a;--mono:'Space Mono',monospace;--sans:'DM Sans',sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -333,6 +332,42 @@ textarea{resize:vertical;min-height:55px;line-height:1.5}
     </div>
 
 <div class="panel" id="panel-analysis">
+<style>
+#takes{line-height:1.6;font-size:.88rem;min-width:0}
+#takes button,#takes summary{cursor:pointer;color:var(--accent);background:var(--bg3);border:1px solid var(--border2);padding:.45rem;border-radius:4px}
+#takes button:hover,#takes button[aria-pressed=true]{background:var(--accent);color:var(--bg)}
+#takes button:disabled{opacity:.5;cursor:default}
+#takes table{width:100%;border-collapse:collapse;font:13px var(--mono);font-variant-numeric:tabular-nums}
+#takes td,#takes th{padding:.65rem .4rem;text-align:right;white-space:nowrap;border-bottom:1px solid var(--border)}
+#takes :is(td,th):first-child{text-align:left;position:sticky;left:0;background:var(--bg2);white-space:normal;overflow-wrap:anywhere;min-width:8rem;max-width:12rem}
+#takes tr.chosen td{background:#30291e}
+#takes select{max-width:100%}
+#takes .tools{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin:.8rem 0}
+#takes .scroll{overflow:auto;margin:.8rem 0}
+#takes .ok{color:#85d6ad}#takes .over{color:#ff998b}
+#takes p{margin:.55rem 0}
+</style>
+<div class="section-title">// AuralScript · multi-take comparison</div>
+<section class="card" id="takes">
+<p>Import the output of <code>python auralscript_compare.py *.mp3 --limit 240 &gt; takes.tsv</code>. Everything stays in this browser.</p>
+<input type="file" id="mt-file" accept=".tsv,.txt" aria-label="Import comparison TSV">
+<details><summary>Paste a TSV report</summary><textarea rows="4" aria-label="Comparison TSV" id="mt-text"></textarea><button id="mt-load">Load pasted report</button></details>
+<div class="tools"><button id="mt-demo">Open Krampus listening notes</button><span>V20 recipe · no measured audio</span></div>
+<p role="status" id="mt-message"></p>
+<div hidden id="mt-body">
+<div id="mt-count"></div>
+<div class="scroll"><table aria-label="Take comparison"><thead id="mt-head"></thead><tbody id="mt-rows"></tbody></table></div>
+<p>Choose a file above to edit its preset and listening notes. Positive margin means seconds remaining. The limit is exclusive.</p>
+<h3 id="mt-name"></h3>
+<label>Session preset<select id="mt-preset"></select></label>
+<p id="mt-hint"></p>
+<label>Listening notes<textarea rows="2" id="mt-note"></textarea></label>
+<p>Pick this take for any part. Click again to release it. Each part has one source.</p>
+<div class="tools" id="mt-roles"></div>
+<div id="mt-plan"></div>
+<button class="btn-generate" id="mt-send">Apply picks to Frankenstein Mode</button>
+<small>Only picked parts change. Review the draft before saving. Notes stay here.</small>
+</div></section>
   <div class="section-title">// AuralScript · compare a take</div>
   <div class="card">
     <p style="line-height:1.6;margin-bottom:1rem">Load a preset or edit your Session Doc first. Choose an audio file for a local estimate or a JARVIS AuralScript report for detailed measurements. Files stay in this browser.</p>
@@ -1229,6 +1264,7 @@ function asReset(){
 }
 const bpmPattern=/(\d{2,3}(?:\.\d+)?)\s*[_ -]?BPM\b/i;
 function asOpen(){
+  refreshTakes();
   asReset();
   const doc=currentSnapshot();
   if(JSON.stringify(doc)!==JSON.stringify(asDoc)){
@@ -2003,6 +2039,146 @@ function init(){
   refreshPresetOptions();
   updateMode();
 }
+
+function setupTakes(){
+  const el=id=>document.getElementById('mt-'+id);
+  const key='sdg.takes.v1';
+  const headings=['File','Seconds','Margin_s','Under_limit','LUFS','LRA_LU','TruePeak_dBTP'];
+  const labels=['Take','Seconds','Margin (s)','Under limit','LUFS','LRA (LU)','Peak (dBTP)','Preset','Picks'];
+  const notes={
+    4:'War Pigs · strong voice. V20 lead.',
+    14:'Motörhead · overall favorite. V20 vocal texture.',
+    15:'AC/DC · standout guitars. V20 rhythm and lead.',
+    16:'Strong music, vocal needs more character.',
+    19:'V20 bass source.',20:'V20 hybrid drums.',
+    21:'Bluesy opening, strong once the band gets going.',
+    '21.1':'Favorite guitar sound. Keep rhythm and lead settings.'
+  };
+  let rows=[], picks=[], active=0, sort=0, dir=1;
+  const version=id=>id.replace(/^krampus-v/,'');
+  const message=s=>el('message').textContent=s;
+  function save(){
+    try{localStorage.setItem(key,JSON.stringify({rows,picks,active}))}
+    catch{message('Browser storage unavailable. Changes last only until reload.')}
+  }
+  function parse(raw){
+    const lines=raw.replace(/^\uFEFF/,'').split(/\r?\n/);
+    if(lines.shift()!==headings.join('\t'))throw Error('Expected the seven-column auralscript_compare.py header.');
+    const result=[];
+    lines.forEach((line,n)=>{
+      if(!line.trim())return;
+      const cells=line.split('\t');
+      const [name,s,m,flag,...metrics]=cells;
+      const number=x=>/^[+-]?\d+(\.\d+)?$/.test(x)&&Number.isFinite(+x);
+      const limit=Math.round(+s + +m);
+      if(cells.length!==7||!name.trim()||!number(s)||+s<0||!number(m)||
+         !Number.isSafeInteger(limit)||limit<1||Math.abs(+s + +m-limit)>.0011||
+         !['YES','NO'].includes(flag)||(+m!==0&&(+m>0)!==(flag==='YES'))||
+         !metrics.every(x=>number(x)||x==='-inf'))throw Error('Invalid comparison row on line '+(n+2)+'.');
+      const match=name.match(/\bv(\d+(?:\.\d+)?)(?!\d)|_v(\d+(?:\.\d+)?)(?!\d)/i);
+      const v=match?.[1]||match?.[2];
+      const id=/krampus|who taught the teachers/i.test(name)&&getPreset('krampus-v'+v)?'krampus-v'+v:'';
+      result.push({cells,id,note:id?notes[v]||'':''});
+    });
+    if(!result.length)throw Error('No takes found.');
+    return result;
+  }
+  function load(next,recipe=[]){
+    if(rows.length&&!confirm('Replace the current comparison, notes and picks?'))return;
+    rows=next;picks=recipe;active=sort=0;dir=1;message('');save();render();
+  }
+  function read(raw){try{load(parse(raw))}catch(e){message(e.message)}}
+  el('load').onclick=()=>read(el('text').value);
+  el('file').onchange=async e=>{
+    const file=e.target.files[0];if(!file)return;
+    e.target.value='';
+    try{
+      const data=await file.arrayBuffer(),bytes=new Uint8Array(data);
+      read(new TextDecoder(bytes[0]===255&&bytes[1]===254?'utf-16le':'utf-8').decode(data));
+    }catch{message('Could not read this file.')}
+  };
+  el('demo').onclick=()=>{
+    const versions=['4','14','15','16','19','20','21','21.1'];
+    load(versions.map(v=>({cells:['Krampus V'+v,...Array(6).fill('—')],id:'krampus-v'+v,note:notes[v]})),[0,1,2,2,4,5]);
+  };
+  function button(label,run){
+    const b=document.createElement('button');b.textContent=label;b.onclick=run;return b;
+  }
+  function table(){
+    const head=document.createElement('tr');el('head').replaceChildren(head);
+    labels.forEach((label,i)=>{
+      const th=document.createElement('th');
+      if(sort===i)th.setAttribute('aria-sort',dir===1?'ascending':'descending');
+      th.append(button(label+(sort===i?(dir===1?' ↑':' ↓'):''),()=>{
+        dir=sort===i?-dir:1;sort=i;table();
+      }));head.append(th);
+    });
+    const list=rows.map(({cells,id},i)=>({i,data:[...cells,getPreset(id)?.name||(id?'Missing preset':'Unlinked'),
+      fmRoles.filter((_,k)=>picks[k]===i).join(', ')||'—']}));
+    const numeric=x=>x==='-inf'?-Infinity:Number(x);
+    list.sort((a,b)=>{
+      const x=a.data[sort],y=b.data[sort];
+      return dir*([1,2,4,5,6].includes(sort)?numeric(x)-numeric(y):x.localeCompare(y,undefined,{numeric:true}));
+    });
+    const body=el('rows');body.replaceChildren();
+    for(const {i,data} of list){
+      const tr=body.insertRow();if(i===active)tr.className='chosen';
+      data.forEach((x,j)=>{
+        const td=tr.insertCell();
+        if(!j)td.append(button(x,()=>{active=i;save();render()}));
+        else td.textContent=x;
+        if(j===3&&x!=='—')td.className=x==='YES'?'ok':'over';
+      });
+    }
+  }
+  function render(){
+    el('body').hidden=!rows.length;if(!rows.length)return;
+    const limits=new Set(rows.map(({cells:c})=>Math.round(+c[1] + +c[2])));
+    el('count').textContent=rows[0].cells[1]==='—'?'Listening references only':
+      rows.filter(r=>r.cells[3]==='YES').length+' / '+rows.length+' under limit · '+[...limits].join(', ')+' s';
+    table();
+    const row=rows[active];
+    el('name').textContent=row.cells[0];
+    fmOptions(el('preset'),'Unlinked',row.id);
+    el('hint').textContent=notes[version(row.id)]||getPreset(row.id)?.description||'';
+    el('note').value=row.note;
+    el('roles').replaceChildren();el('plan').replaceChildren();
+    let ready=true,count=0;
+    fmRoles.forEach((role,i)=>{
+      const selected=picks[i]===active;
+      const b=button(role,()=>{picks[i]=selected?null:active;save();render()});
+      b.setAttribute('aria-pressed',selected);el('roles').append(b);
+      const source=rows[picks[i]];if(!source)return;
+      count++;
+      const preset=getPreset(source.id);
+      const part=preset&&fmPart(preset,i);
+      const line=document.createElement('p');
+      line.textContent=role+' · '+source.cells[0]+' → '+(part||'Link a preset with a matching part');
+      if(!part){ready=false;line.className='over'}
+      el('plan').append(line);
+    });
+    el('send').disabled=!ready||!count;
+  }
+  el('note').oninput=e=>{rows[active].note=e.target.value;save()};
+  el('preset').onchange=e=>{rows[active].id=e.target.value;save();render()};
+  el('send').onclick=()=>{
+    showPanel('frank',document.getElementById('nav-frank'));
+    fmRoles.forEach((_,i)=>{
+      const row=rows[picks[i]];if(!row)return;
+      fmEl('s'+i).value=row.id;
+      fmEl('t'+i).value=fmPart(getPreset(row.id),i);
+    });
+    fmRender();
+  };
+  try{
+    const saved=JSON.parse(localStorage.getItem(key));
+    if(saved?.rows?.[saved.active]&&Array.isArray(saved.picks)){
+      ({rows,picks,active}=saved);
+    }
+  }catch{message('Could not restore the previous comparison.')}
+  return render;
+}
+const refreshTakes=setupTakes();
 
 init();
 </script>
